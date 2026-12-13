@@ -14,20 +14,43 @@ bool CAmethystEngineLoop::Initialize()
     if (!m_AmethystGame || !m_AmethystGame->Initialize())
         return false;
 
+    m_FramePacer.Initialize(1.0 / TickRate, ResolveDefaultRenderIntervalSeconds());
+
     return true;
 }
 
 void CAmethystEngineLoop::Tick()
 {
-    constexpr float DeltaTime = 0.0f; // TODO: (Ayydxn) Replace with an actual clock.
+    // Since the game always runs at a fixed 240TPS, it sees this and not a traditional "time since the last tick/frame" delta time.
+    constexpr float FixedDeltaTime = 1.0f / TickRate;
 
-    if (m_AmethystGame->Tick(DeltaTime) == ETickResult::Exit)
-        bIsShutdownRequested = true;
+    m_FramePacer.WaitForNextDeadline();
 
-    m_AmethystGame->Render();
+    if (m_FramePacer.IsTickDue())
+    {
+        if (m_AmethystGame->Tick(FixedDeltaTime) == ETickResult::Exit)
+            bIsShutdownRequested = true;
+
+        m_FramePacer.OnTickExecuted();
+    }
+
+    if (m_FramePacer.IsRenderDue())
+    {
+        m_AmethystGame->Render();
+
+        m_FramePacer.OnRenderExecuted();
+    }
 }
 
 void CAmethystEngineLoop::Shutdown()
 {
     m_AmethystGame.reset();
+}
+
+float CAmethystEngineLoop::ResolveDefaultRenderIntervalSeconds() const
+{
+    constexpr float FallbackRenderInterval = 240.0f;
+
+    // TODO: (Ayydxn) Query the display refresh rate once a window exists, and prefer a user-set max FPS once a config file exists.
+    return 1.0f / FallbackRenderInterval;
 }
