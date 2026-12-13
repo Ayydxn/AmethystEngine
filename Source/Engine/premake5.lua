@@ -6,6 +6,8 @@ project "Engine"
     pchsource "%{SourceDir}/Engine/AmethystPCH.cpp"
     pchheader "AmethystPCH.h"
 
+    IncludeDependencies({ "spdlog" })
+
     files
     {
         "%{SourceDir}/Engine/**.cpp",
@@ -14,12 +16,15 @@ project "Engine"
 
     includedirs
     {
-        "%{SourceDir}/Engine"
+        "%{SourceDir}/Engine",
+        "%{SourceDir}/Engine/Core"
     }
 
     defines
     {
-        "AMETHYST_EXPORT_LIBRARY"
+        "AMETHYST_EXPORT_LIBRARY",
+
+        'PROJECT_ROOT="%{wks.location}"'
     }
 
     filter "system:windows"

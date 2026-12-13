@@ -6,6 +6,8 @@ project "Game"
     pchsource "%{SourceDir}/Engine/AmethystPCH.cpp"
     pchheader "AmethystPCH.h"
 
+    IncludeDependencies({ "spdlog" })
+
     files
     {
         "%{SourceDir}/Game/**.cpp",
@@ -20,7 +22,8 @@ project "Game"
     includedirs
     {
         "%{SourceDir}/Game",
-        "%{SourceDir}/Engine"
+        "%{SourceDir}/Engine",
+        "%{SourceDir}/Engine/Core"
     }
 
     links

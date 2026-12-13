@@ -1,15 +1,20 @@
 ﻿#include "AmethystPCH.h"
 #include "AmethystEngineLoop.h"
+#include "Logging/Logging.h"
 
 bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
 {
     m_CommandLine = CCommandLine(ArgumentCount, Arguments);
+
+    CLogging::Initialize();
 
     return true;
 }
 
 bool CAmethystEngineLoop::Initialize()
 {
+    ENGINE_LOG_INFO_TAG("Core", "Initializing Amethyst Engine...");
+
     m_AmethystGame = CreateGameInstance();
     if (!m_AmethystGame || !m_AmethystGame->Initialize())
         return false;
@@ -44,7 +49,11 @@ void CAmethystEngineLoop::Tick()
 
 void CAmethystEngineLoop::Shutdown()
 {
+    ENGINE_LOG_INFO_TAG("Core", "Shutting down...");
+
     m_AmethystGame.reset();
+
+    CLogging::Shutdown();
 }
 
 float CAmethystEngineLoop::ResolveDefaultRenderIntervalSeconds() const

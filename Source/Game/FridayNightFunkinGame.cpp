@@ -1,9 +1,10 @@
 ﻿#include "AmethystPCH.h"
 #include "FridayNightFunkinGame.h"
+#include "Launch/AmethystEngineLoop.h"
 
 bool CFridayNightFunkinGame::Initialize()
 {
-    std::cout << "Starting Friday Night Funkin' - Amethyst Engine...\n";
+    GAME_LOG_INFO_TAG("Core", "Starting Friday Night Funkin'...");
 
     return true;
 }

@@ -1,3 +1,4 @@
+include "./Build/Dependencies.lua"
 include "./Build/PremakeProperties.lua"
 include "./Build/PremakeOverrides.lua"
 
