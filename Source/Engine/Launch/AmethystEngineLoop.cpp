@@ -3,6 +3,8 @@
 
 bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
 {
+    m_CommandLine = CCommandLine(ArgumentCount, Arguments);
+
     return true;
 }
 

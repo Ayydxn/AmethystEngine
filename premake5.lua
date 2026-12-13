@@ -3,6 +3,7 @@ include "./Build/PremakeOverrides.lua"
 
 workspace "Amethyst Engine"
     startproject "Game"
+    filename "AmethystEngine"
     architecture "x86_64"
     conformancemode "Off"
     multiprocessorcompile "On"

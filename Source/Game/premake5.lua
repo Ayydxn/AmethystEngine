@@ -23,7 +23,7 @@ project "Game"
         "%{SourceDir}/Engine"
     }
 
-    dependson
+    links
     {
         "Engine"
     }
