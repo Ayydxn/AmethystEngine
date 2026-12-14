@@ -3,6 +3,7 @@
 #include "Core/FramePacer.h"
 #include "Core/Game/AmethystGame.h"
 #include "Core/Misc/CommandLine.h"
+#include "Engine/EngineContext.h"
 
 class CAmethystEngineLoop
 {
@@ -16,10 +17,13 @@ public:
 public:
     static constexpr float TickRate = 240.0f;
 private:
+    void OnEvent(IEvent& Event);
+
     float ResolveDefaultRenderIntervalSeconds() const;
 private:
     std::unique_ptr<CAmethystGame> m_AmethystGame;
 
+    CEngineContext m_EngineContext;
     CCommandLine m_CommandLine;
     CFramePacer m_FramePacer;
 

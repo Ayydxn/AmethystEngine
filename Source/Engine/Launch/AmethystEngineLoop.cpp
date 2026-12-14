@@ -1,5 +1,8 @@
 ﻿#include "AmethystPCH.h"
 #include "AmethystEngineLoop.h"
+
+#include "Events/KeyboardEvents.h"
+#include "Events/WindowEvents.h"
 #include "Logging/Logging.h"
 
 bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
@@ -14,6 +17,8 @@ bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
 bool CAmethystEngineLoop::Initialize()
 {
     ENGINE_LOG_INFO_TAG("Core", "Initializing Amethyst Engine...");
+
+    m_EngineContext.GetEventBroadcaster().AddListener([this](IEvent& Event) { OnEvent(Event); }, 100);
 
     m_AmethystGame = CreateGameInstance();
     if (!m_AmethystGame || !m_AmethystGame->Initialize())
@@ -54,6 +59,16 @@ void CAmethystEngineLoop::Shutdown()
     m_AmethystGame.reset();
 
     CLogging::Shutdown();
+}
+
+void CAmethystEngineLoop::OnEvent(IEvent& Event)
+{
+    CEventDispatcher EventDispatcher(Event);
+    EventDispatcher.Dispatch<CWindowCloseEvent>([this](CWindowCloseEvent&)
+    {
+        bIsShutdownRequested = true;
+        return true;
+    });
 }
 
 float CAmethystEngineLoop::ResolveDefaultRenderIntervalSeconds() const
