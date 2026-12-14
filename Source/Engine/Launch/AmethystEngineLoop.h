@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "Application/Application.h"
 #include "Core/FramePacer.h"
 #include "Core/Game/AmethystGame.h"
 #include "Core/Misc/CommandLine.h"
@@ -24,6 +25,7 @@ private:
     std::unique_ptr<CAmethystGame> m_AmethystGame;
 
     CEngineContext m_EngineContext;
+    CApplication m_Application;
     CCommandLine m_CommandLine;
     CFramePacer m_FramePacer;
 

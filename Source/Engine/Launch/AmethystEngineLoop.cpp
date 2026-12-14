@@ -18,6 +18,9 @@ bool CAmethystEngineLoop::Initialize()
 {
     ENGINE_LOG_INFO_TAG("Core", "Initializing Amethyst Engine...");
 
+    if (!m_Application.Initialize(m_EngineContext))
+        return false;
+
     m_EngineContext.GetEventBroadcaster().AddListener([this](IEvent& Event) { OnEvent(Event); }, 100);
 
     m_AmethystGame = CreateGameInstance();
@@ -35,6 +38,8 @@ void CAmethystEngineLoop::Tick()
     constexpr float FixedDeltaTime = 1.0f / TickRate;
 
     m_FramePacer.WaitForNextDeadline();
+
+    m_Application.PumpMessages();
 
     if (m_FramePacer.IsTickDue())
     {
@@ -57,6 +62,8 @@ void CAmethystEngineLoop::Shutdown()
     ENGINE_LOG_INFO_TAG("Core", "Shutting down...");
 
     m_AmethystGame.reset();
+
+    m_Application.Shutdown();
 
     CLogging::Shutdown();
 }
