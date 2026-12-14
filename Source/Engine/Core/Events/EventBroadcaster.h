@@ -24,5 +24,5 @@ private:
     };
 
     std::vector<FEntry> m_Listeners;
-    FListenerHandle m_NextHandle = 0;
+    FListenerHandle m_NextHandle = 1;
 };

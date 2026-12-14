@@ -1,6 +1,12 @@
 ﻿#pragma once
 
+#include "CoreInputTypes.h"
 #include "Core/CoreTypes.h"
+
+#include <array>
+#include <string>
+
+struct SDL_Gamepad;
 
 static constexpr int32 GMaxGamepadCount = 4;
 
@@ -39,4 +45,26 @@ enum class EGamepadAxis : uint8
     RightStickY = 3,
     LeftTrigger = 4,
     RightTrigger = 5
+};
+
+struct CGamepadState
+{
+    static constexpr int32 ButtonCount = 15;
+    static constexpr int32 AxisCount = 6;
+
+    SDL_Gamepad* Handle = nullptr;
+    std::string Name;
+    bool bConnected = false;
+    std::array<EKeyState, ButtonCount> ButtonStates = {};
+    std::array<float, AxisCount> RawAxisValues = {};
+
+    EKeyState GetButtonState(EGamepadButton Button) const
+    {
+        return ButtonStates[static_cast<uint8>(Button)];
+    }
+
+    float GetRawAxis(EGamepadAxis Axis) const
+    {
+        return RawAxisValues[static_cast<uint8>(Axis)];
+    }
 };

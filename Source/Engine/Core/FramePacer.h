@@ -24,9 +24,9 @@ struct FFrameStats
 class AMETHYST_API CFramePacer
 {
 public:
-    void Initialize(double TickIntervalSeconds, double RenderIntervalSeconds);
+    void Initialize(float TickIntervalSeconds, float RenderIntervalSeconds);
 
-    void SetRenderInterval(double RenderIntervalSeconds) { m_RenderIntervalSeconds = RenderIntervalSeconds; }
+    void SetRenderInterval(float RenderIntervalSeconds) { m_RenderIntervalSeconds = RenderIntervalSeconds; }
     void SetRenderUncapped(bool bUncapped) { bRenderUncapped = bUncapped; }
     bool IsRenderUncapped() const { return bRenderUncapped; }
 
@@ -46,30 +46,30 @@ public:
 
     // Tunable: how long before a deadline WaitForNextDeadline() stops sleeping and starts
     // spinning. Sized to comfortably exceed worst-case OS sleep overshoot.
-    void SetSpinMarginSeconds(double SpinMarginSeconds) { m_SpinMarginSeconds = SpinMarginSeconds; }
-    double GetSpinMarginSeconds() const { return m_SpinMarginSeconds; }
+    void SetSpinMarginSeconds(float SpinMarginSeconds) { m_SpinMarginSeconds = SpinMarginSeconds; }
+    float GetSpinMarginSeconds() const { return m_SpinMarginSeconds; }
 private:
-    double GetNextTickDueSeconds() const { return m_LastTickTimeSeconds + m_TickIntervalSeconds; }
-    double GetNextRenderDueSeconds() const { return bRenderUncapped ? GetNowSeconds() : m_LastRenderTimeSeconds + m_RenderIntervalSeconds; }
+    float GetNextTickDueSeconds() const { return m_LastTickTimeSeconds + m_TickIntervalSeconds; }
+    float GetNextRenderDueSeconds() const { return bRenderUncapped ? GetNowSeconds() : m_LastRenderTimeSeconds + m_RenderIntervalSeconds; }
 
     void RollStatsWindowIfDue();
 
-    static double GetNowSeconds();
-    static void PlatformSleepSeconds(double Seconds);
+    static float GetNowSeconds();
+    static void PlatformSleepSeconds(float Seconds);
 private:
-    double m_TickIntervalSeconds = 0.0;
-    double m_RenderIntervalSeconds = 0.0;
+    float m_TickIntervalSeconds = 0.0f;
+    float m_RenderIntervalSeconds = 0.0f;
     bool bRenderUncapped = false;
 
-    double m_LastTickTimeSeconds = 0.0;
-    double m_LastRenderTimeSeconds = 0.0;
+    float m_LastTickTimeSeconds = 0.0f;
+    float m_LastRenderTimeSeconds = 0.0f;
 
-    double m_SpinMarginSeconds = 0.002; // 2ms
+    float m_SpinMarginSeconds = 0.002f; // 2ms
 
     // Once-per-second FPS/TPS rolling counters, same shape as the classic "reset every 1s" approach.
     uint32 m_TickCountThisSecond = 0;
     uint32 m_RenderCountThisSecond = 0;
-    double m_StatsWindowStartSeconds = 0.0;
+    float m_StatsWindowStartSeconds = 0.0f;
 
     FFrameStats m_FrameStats;
 };

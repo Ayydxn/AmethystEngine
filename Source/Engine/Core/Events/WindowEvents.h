@@ -60,6 +60,29 @@ private:
     uint32 m_Height = 0;
 };
 
+class CWindowPixelSizeChangedEvent final : public IEvent
+{
+public:
+    CWindowPixelSizeChangedEvent(uint32 InPixelWidth, uint32 InPixelHeight)
+        : m_PixelWidth(InPixelWidth), m_PixelHeight(InPixelHeight) {}
+
+    uint32 GetPixelWidth() const { return m_PixelWidth; }
+    uint32 GetPixelHeight() const { return m_PixelHeight; }
+
+    std::string ToString() const override
+    {
+        std::stringstream Stream;
+        Stream << "WindowPixelSizeChangedEvent: (" << m_PixelWidth << "x" << m_PixelHeight << " px)";
+        return Stream.str();
+    }
+
+    SET_CLASS_EVENT_TYPE(WindowPixelSizeChanged)
+    SET_CLASS_EVENT_CATEGORY(EngineCategory)
+private:
+    uint32 m_PixelWidth = 0;
+    uint32 m_PixelHeight = 0;
+};
+
 class CWindowFocusEvent final : public IEvent
 {
 public:

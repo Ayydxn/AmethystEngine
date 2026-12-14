@@ -12,7 +12,7 @@ enum class EEventType : uint8
     KeyPressed, KeyReleased, KeyTyped,
     MouseButtonPressed, MouseButtonReleased, MouseMoved, MouseScrolled,
     GamepadButtonPressed, GamepadButtonReleased, GamepadConnected, GamepadDisconnected,
-    WindowClose, WindowMinimize, WindowResize, WindowFocus, WindowLostFocus
+    WindowClose, WindowMinimize, WindowResize, WindowPixelSizeChanged, WindowFocus, WindowLostFocus
 };
 
 enum EEventCategory : uint8

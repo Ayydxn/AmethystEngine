@@ -30,7 +30,7 @@ namespace
     }
 }
 
-bool CApplication::Initialize(CEngineContext& EngineContext)
+bool CApplication::Initialize(CEngineContext& EngineContext, const FWindowDescription& WindowDescription)
 {
     m_EngineContext = &EngineContext;
 
@@ -43,11 +43,22 @@ bool CApplication::Initialize(CEngineContext& EngineContext)
         return false;
     }
 
+    m_Window = std::make_unique<CWindow>();
+    if (!m_Window->Initialize(WindowDescription))
+        return false;
+
+    m_Window->SetEventCallbackFunction([this](IEvent& Event)
+    {
+        m_EngineContext->GetEventBroadcaster().Broadcast(Event);
+    });
+
     return true;
 }
 
 void CApplication::Shutdown()
 {
+    m_Window.reset();
+
     SDL_Quit();
 }
 
@@ -60,6 +71,8 @@ void CApplication::PumpMessages()
 
         if (HandleGamepadEvent(Event, CaptureTimestampNs))
             continue;
+
+        m_Window->HandleNativeEvent(Event, CaptureTimestampNs);
     }
 }
 

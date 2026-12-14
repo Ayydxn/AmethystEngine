@@ -9,8 +9,8 @@ bool CFridayNightFunkinGame::Initialize()
     return true;
 }
 
-std::unique_ptr<CAmethystGame> CreateGameInstance()
+std::unique_ptr<CAmethystGame> CreateGameInstance(CEngineContext& EngineContext)
 {
-    return std::make_unique<CFridayNightFunkinGame>();
+    return std::make_unique<CFridayNightFunkinGame>(EngineContext);
 }
 

@@ -3,12 +3,12 @@
 
 #include <chrono>
 
-void CFramePacer::Initialize(double TickIntervalSeconds, double RenderIntervalSeconds)
+void CFramePacer::Initialize(float TickIntervalSeconds, float RenderIntervalSeconds)
 {
     m_TickIntervalSeconds = TickIntervalSeconds;
     m_RenderIntervalSeconds = RenderIntervalSeconds;
 
-    const double Now = GetNowSeconds();
+    const float Now = GetNowSeconds();
 
     m_LastTickTimeSeconds = Now;
     m_LastRenderTimeSeconds = Now;
@@ -17,10 +17,10 @@ void CFramePacer::Initialize(double TickIntervalSeconds, double RenderIntervalSe
 
 void CFramePacer::WaitForNextDeadline() const
 {
-    const double NextDeadlineSeconds = std::min(GetNextTickDueSeconds(), GetNextRenderDueSeconds());
+    const float NextDeadlineSeconds = std::min(GetNextTickDueSeconds(), GetNextRenderDueSeconds());
 
-    double Now = GetNowSeconds();
-    const double TimeToWaitSeconds = NextDeadlineSeconds - Now;
+    float Now = GetNowSeconds();
+    const float TimeToWaitSeconds = NextDeadlineSeconds - Now;
 
     if (TimeToWaitSeconds <= 0.0)
         return;
@@ -69,7 +69,7 @@ void CFramePacer::OnRenderExecuted()
 
 void CFramePacer::RollStatsWindowIfDue()
 {
-    const double Now = GetNowSeconds();
+    const float Now = GetNowSeconds();
 
     if (Now - m_StatsWindowStartSeconds < 1.0)
         return;
@@ -82,12 +82,12 @@ void CFramePacer::RollStatsWindowIfDue()
     m_StatsWindowStartSeconds = Now;
 }
 
-double CFramePacer::GetNowSeconds()
+float CFramePacer::GetNowSeconds()
 {
-    return std::chrono::duration<double>(std::chrono::steady_clock::now().time_since_epoch()).count();
+    return std::chrono::duration<float>(std::chrono::steady_clock::now().time_since_epoch()).count();
 }
 
-void CFramePacer::PlatformSleepSeconds(double Seconds)
+void CFramePacer::PlatformSleepSeconds(float Seconds)
 {
     #ifdef AMETHYST_PLATFORM_WIN64
         // A waitable timer with high-resolution flag gives sub-millisecond sleep precision on Windows 10 1803+, unlike Sleep()'s ~15.6ms default scheduler granularity.

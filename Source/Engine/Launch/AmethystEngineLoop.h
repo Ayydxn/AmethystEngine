@@ -20,6 +20,8 @@ public:
 private:
     void OnEvent(IEvent& Event);
 
+    FWindowDescription BuildWindowSpecification() const;
+
     float ResolveDefaultRenderIntervalSeconds() const;
 private:
     std::unique_ptr<CAmethystGame> m_AmethystGame;
@@ -28,6 +30,8 @@ private:
     CApplication m_Application;
     CCommandLine m_CommandLine;
     CFramePacer m_FramePacer;
+
+    CEventBroadcaster::FListenerHandle m_GlobalEventListenerHandle = 0;
 
     bool bIsShutdownRequested = false;
 };
