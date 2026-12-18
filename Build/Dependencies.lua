@@ -239,4 +239,13 @@ Register("SDL3", {
     }
 })
 
+Register("D3D12", {
+    Platforms = {
+        Windows = {
+            IncludePaths = { ThirdPartyFolder .. "AgilitySDK/Include" },
+            Links = { "d3d12", "dxgi" }
+        }
+    }
+})
+
 ListDependencies()

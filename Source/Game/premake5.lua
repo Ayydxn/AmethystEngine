@@ -40,7 +40,16 @@ project "Game"
 
         postbuildcommands
         {
-            '{COPYFILE} "%{wks.location}/Source/ThirdParty/SDL3/Binaries/Win64/*.dll" "%{cfg.buildtarget.directory}"'
+            '{MKDIR} "%{cfg.targetdir}/D3D12"',
+
+            '{COPYFILE} "%{wks.location}/Source/ThirdParty/SDL3/Binaries/Win64/*.dll" "%{cfg.buildtarget.directory}"',
+            '{COPYFILE} "%{wks.location}/Source/ThirdParty/AgilitySDK/Binaries/D3D12Core.dll" "%{cfg.buildtarget.directory}/D3D12"'
+        }
+
+    filter { "system:windows", "configurations:not Distribution"}
+        postbuildcommands
+        {
+            '{COPYFILE} "%{wks.location}/Source/ThirdParty/AgilitySDK/Binaries/d3d12SDKLayers.dll" "%{cfg.buildtarget.directory}/D3D12"'
         }
 
     -- For organzation's sake in the Solution Explorer, we hide the files here so that they only appear underneath the Engine project.

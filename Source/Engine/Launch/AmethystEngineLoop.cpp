@@ -19,7 +19,6 @@ bool CAmethystEngineLoop::Initialize()
     if (!m_Application.Initialize(m_EngineContext, BuildWindowDescription()))
         return false;
 
-
     if (!m_EngineContext.Initialize())
         return false;
 
