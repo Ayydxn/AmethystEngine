@@ -11,10 +11,12 @@ union SDL_Event;
 class AMETHYST_API CApplication
 {
 public:
-    bool Initialize(CEngineContext& EngineContext, const FWindowDescription& WindowDescription = FWindowDescription());
+    bool Initialize(CEngineContext& EngineContext, EWindowSurfaceType WindowSurfaceType, const FWindowDescription& WindowDescription = FWindowDescription());
     void Shutdown();
 
     void PumpMessages();
+
+    CWindow& GetWindow() const { return *m_Window; }
 private:
     // Returns true if a gamepad event was received and handled, false otherwise.
     bool HandleGamepadEvent(const SDL_Event& Event, uint64 CaptureTimestampNs) const;

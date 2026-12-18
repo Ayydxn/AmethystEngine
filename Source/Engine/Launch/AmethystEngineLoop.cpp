@@ -3,6 +3,27 @@
 #include "Events/WindowEvents.h"
 #include "Logging/Logging.h"
 
+namespace
+{
+    EWindowSurfaceType GetRHIBackendFromWindowSurfaceType(ERHIBackend RHIBackend)
+    {
+        switch (RHIBackend)
+        {
+            case ERHIBackend::Vulkan:
+                return EWindowSurfaceType::Vulkan;
+
+            case ERHIBackend::Direct3D11:
+            case ERHIBackend::Direct3D12:
+                return EWindowSurfaceType::External;
+
+            case ERHIBackend::Metal:
+                return EWindowSurfaceType::Metal;
+        }
+
+        return EWindowSurfaceType::External;
+    }
+}
+
 bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
 {
     m_CommandLine = CCommandLine(ArgumentCount, Arguments);
@@ -16,10 +37,12 @@ bool CAmethystEngineLoop::Initialize()
 {
     ENGINE_LOG_INFO_TAG("Core", "Initializing Amethyst Engine...");
 
-    if (!m_Application.Initialize(m_EngineContext, BuildWindowDescription()))
+    ResolveRHIBackend();
+
+    if (!m_Application.Initialize(m_EngineContext, GetRHIBackendFromWindowSurfaceType(*m_SelectedRHIBackend), BuildWindowDescription()))
         return false;
 
-    if (!m_EngineContext.Initialize())
+    if (!m_EngineContext.Initialize(*m_SelectedRHIBackend))
         return false;
 
     m_GlobalEventListenerHandle = m_EngineContext.GetEventBroadcaster().AddListener([this](IEvent& Event) { OnEvent(Event); }, 100);
@@ -58,7 +81,12 @@ void CAmethystEngineLoop::Tick()
 
     if (m_FramePacer.IsRenderDue())
     {
-        m_AmethystGame->Render();
+        if (!bIsWindowMinimized && m_EngineContext.GetRenderer().BeginFrame())
+        {
+            m_AmethystGame->Render();
+
+            m_EngineContext.GetRenderer().EndFrame();
+        }
 
         m_FramePacer.OnRenderExecuted();
     }
@@ -83,6 +111,23 @@ void CAmethystEngineLoop::Shutdown()
 void CAmethystEngineLoop::OnEvent(IEvent& Event)
 {
     CEventDispatcher EventDispatcher(Event);
+    EventDispatcher.Dispatch<CWindowPixelSizeChangedEvent>([this](const CWindowPixelSizeChangedEvent& WindowPixelSizeChangedEvent)
+    {
+        m_EngineContext.GetRHIContext().OnWindowResized(WindowPixelSizeChangedEvent.GetPixelWidth(), WindowPixelSizeChangedEvent.GetPixelHeight());
+
+        return true;
+    });
+
+    EventDispatcher.Dispatch<CWindowMinimizeEvent>([this](const CWindowMinimizeEvent& WindowMinimizeEvent)
+    {
+        bIsWindowMinimized = WindowMinimizeEvent.IsWindowMinimized();
+
+        if (bIsWindowMinimized)
+            m_EngineContext.GetRHIContext().OnWindowResized(0, 0);
+
+        return true;
+    });
+
     EventDispatcher.Dispatch<CWindowCloseEvent>([this](CWindowCloseEvent&)
     {
         bIsShutdownRequested = true;
@@ -136,4 +181,17 @@ float CAmethystEngineLoop::ResolveDefaultRenderIntervalSeconds() const
 
     // TODO: (Ayydxn) Query the display refresh rate once a window exists, and prefer a user-set max FPS once a config file exists.
     return 1.0f / FallbackRenderInterval;
+}
+
+ERHIBackend CAmethystEngineLoop::ResolveRHIBackend()
+{
+    if (m_SelectedRHIBackend.has_value())
+        return *m_SelectedRHIBackend;
+
+    // TODO: (Ayydxn) Once we have game settings, read the RHI backend from there. Since we only support DirectX 12 right now, we just always return that.
+    m_SelectedRHIBackend = ERHIBackend::Direct3D12;
+
+    ENGINE_LOG_INFO_TAG("Renderer", "Selected RHI Backend: {}", GetRHIBackendName(*m_SelectedRHIBackend));
+
+    return *m_SelectedRHIBackend;
 }

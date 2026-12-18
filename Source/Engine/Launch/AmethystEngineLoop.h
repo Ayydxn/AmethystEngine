@@ -23,6 +23,7 @@ private:
     FWindowDescription BuildWindowDescription() const;
 
     float ResolveDefaultRenderIntervalSeconds() const;
+    ERHIBackend ResolveRHIBackend(); // TODO: (Ayydxn) Remove from this class. Should be handled by some sort of game settings class.
 private:
     std::unique_ptr<CAmethystGame> m_AmethystGame;
 
@@ -31,7 +32,10 @@ private:
     CCommandLine m_CommandLine;
     CFramePacer m_FramePacer;
 
+    std::optional<ERHIBackend> m_SelectedRHIBackend = std::nullopt;
+
     CEventBroadcaster::FListenerHandle m_GlobalEventListenerHandle = 0;
 
+    bool bIsWindowMinimized = false;
     bool bIsShutdownRequested = false;
 };

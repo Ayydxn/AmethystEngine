@@ -30,7 +30,7 @@ namespace
     }
 }
 
-bool CApplication::Initialize(CEngineContext& EngineContext, const FWindowDescription& WindowDescription)
+bool CApplication::Initialize(CEngineContext& EngineContext, EWindowSurfaceType WindowSurfaceType,  const FWindowDescription& WindowDescription)
 {
     m_EngineContext = &EngineContext;
 
@@ -44,7 +44,7 @@ bool CApplication::Initialize(CEngineContext& EngineContext, const FWindowDescri
     }
 
     m_Window = std::make_unique<CWindow>();
-    if (!m_Window->Initialize(WindowDescription))
+    if (!m_Window->Initialize(WindowDescription, WindowSurfaceType))
         return false;
 
     m_Window->SetEventCallbackFunction([this](IEvent& Event)

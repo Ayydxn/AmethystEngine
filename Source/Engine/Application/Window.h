@@ -16,6 +16,13 @@ enum class EWindowMode : uint8
     Fullscreen
 };
 
+enum class EWindowSurfaceType : uint8
+{
+    Vulkan,
+    Metal,
+    External
+};
+
 struct FWindowDescription
 {
     std::string Title = "Friday Night Funkin' - Amethyst Engine";
@@ -57,7 +64,7 @@ public:
     CWindow(const CWindow&) = delete;
     CWindow& operator=(const CWindow&) = delete;
 
-    bool Initialize(const FWindowDescription& Description);
+    bool Initialize(const FWindowDescription& Description, EWindowSurfaceType WindowSurfaceType);
     void Destroy();
 
     // Because every window we create will have high pixel density enabled, what these two sets of functions return can differ.

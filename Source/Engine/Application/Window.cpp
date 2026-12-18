@@ -127,7 +127,7 @@ CWindow::~CWindow()
     Destroy();
 }
 
-bool CWindow::Initialize(const FWindowDescription& Description)
+bool CWindow::Initialize(const FWindowDescription& Description, EWindowSurfaceType WindowSurfaceType)
 {
     ENGINE_LOG_INFO_TAG("Core", "Creating window '{}'... ({} x {})", Description.Title, Description.Width, Description.Height);
 
@@ -151,14 +151,35 @@ bool CWindow::Initialize(const FWindowDescription& Description)
     SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, Description.bEnableResizing);
     SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
 
+    switch (WindowSurfaceType)
+    {
+        case EWindowSurfaceType::Vulkan:
+        {
+            SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_VULKAN_BOOLEAN, true);
+            break;
+        }
+
+        case EWindowSurfaceType::Metal:
+        {
+            SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_METAL_BOOLEAN, true);
+            break;
+        }
+
+        case EWindowSurfaceType::External:
+        {
+            SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_EXTERNAL_GRAPHICS_CONTEXT_BOOLEAN, true);
+            break;
+        }
+    }
+
     m_WindowHandle = SDL_CreateWindowWithProperties(WindowProperties);
+    SDL_DestroyProperties(WindowProperties); // Guarantees the properties are always destroyed even if window creation fails.
+
     if (!m_WindowHandle)
     {
         ENGINE_LOG_ERROR_TAG("Core", "Failed to create window '{}'! ({})", m_Description.Title, SDL_GetError());
         return false;
     }
-
-    SDL_DestroyProperties(WindowProperties);
 
     SetWindowMode(m_Description.WindowMode);
 

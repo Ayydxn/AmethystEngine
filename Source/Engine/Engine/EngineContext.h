@@ -4,6 +4,8 @@
 #include "Core/CoreDefines.h"
 #include "Events/EventBroadcaster.h"
 #include "Input/InputSystem.h"
+#include "Renderer/Renderer.h"
+#include "RHICore/RHIContext.h"
 
 class AMETHYST_API CEngineContext
 {
@@ -13,15 +15,20 @@ public:
     CEngineContext(const CEngineContext&) = delete;
     CEngineContext& operator=(const CEngineContext&) = delete;
 
-    bool Initialize();
+    bool Initialize(ERHIBackend RHIBackend);
     void Shutdown();
 
+    IRHIContext& GetRHIContext() const { return *m_RHIContext; }
+    CRenderer& GetRenderer() const { return *m_Renderer; }
     CEventBroadcaster& GetEventBroadcaster() { return m_EventBroadcaster; }
     CInputSystem& GetInputSystem() { return m_InputSystem; }
     const FFrameStats& GetFrameStats() const { return m_FrameStats; }
 private:
     void SetFrameStats(const FFrameStats& FrameStats) { m_FrameStats = FrameStats; }
 private:
+    std::unique_ptr<IRHIContext> m_RHIContext;
+    std::unique_ptr<CRenderer> m_Renderer;
+
     CEventBroadcaster m_EventBroadcaster;
     CInputSystem m_InputSystem;
     FFrameStats m_FrameStats;
