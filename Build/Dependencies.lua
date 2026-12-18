@@ -243,7 +243,7 @@ Register("D3D12", {
     Platforms = {
         Windows = {
             IncludePaths = { ThirdPartyFolder .. "AgilitySDK/Include" },
-            Links = { "d3d12", "dxgi" }
+            Links = { "d3d12", "dxgi", "dxguid" }
         }
     }
 })
