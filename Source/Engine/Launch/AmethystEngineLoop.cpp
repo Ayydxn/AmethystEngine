@@ -16,7 +16,7 @@ bool CAmethystEngineLoop::Initialize()
 {
     ENGINE_LOG_INFO_TAG("Core", "Initializing Amethyst Engine...");
 
-    if (!m_Application.Initialize(m_EngineContext, BuildWindowSpecification()))
+    if (!m_Application.Initialize(m_EngineContext, BuildWindowDescription()))
         return false;
 
 
@@ -91,7 +91,7 @@ void CAmethystEngineLoop::OnEvent(IEvent& Event)
     });
 }
 
-FWindowDescription CAmethystEngineLoop::BuildWindowSpecification() const
+FWindowDescription CAmethystEngineLoop::BuildWindowDescription() const
 {
     FWindowDescription WindowDescription = {};
 

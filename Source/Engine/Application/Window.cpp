@@ -127,40 +127,40 @@ CWindow::~CWindow()
     Destroy();
 }
 
-bool CWindow::Initialize(const FWindowDescription& Specification)
+bool CWindow::Initialize(const FWindowDescription& Description)
 {
-    ENGINE_LOG_INFO_TAG("Core", "Creating window '{}'... ({} x {})", Specification.Title, Specification.Width, Specification.Height);
+    ENGINE_LOG_INFO_TAG("Core", "Creating window '{}'... ({} x {})", Description.Title, Description.Width, Description.Height);
 
-    m_Specification = Specification;
+    m_Description = Description;
 
-    m_WindowState.Title = Specification.Title;
-    m_WindowState.Width = Specification.Width;
-    m_WindowState.Height = Specification.Height;
-    m_WindowState.WindowMode = Specification.WindowMode;
-    m_WindowState.bWantsVSync = Specification.bEnableVSync;
-    m_WindowState.bIsDecorationEnabled = Specification.bEnableDecoration;
-    m_WindowState.bIsResizingEnabled = Specification.bEnableResizing;
+    m_WindowState.Title = Description.Title;
+    m_WindowState.Width = Description.Width;
+    m_WindowState.Height = Description.Height;
+    m_WindowState.WindowMode = Description.WindowMode;
+    m_WindowState.bWantsVSync = Description.bEnableVSync;
+    m_WindowState.bIsDecorationEnabled = Description.bEnableDecoration;
+    m_WindowState.bIsResizingEnabled = Description.bEnableResizing;
 
     const SDL_PropertiesID WindowProperties = SDL_CreateProperties();
-    SDL_SetStringProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_TITLE_STRING, Specification.Title.c_str());
-    SDL_SetNumberProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, Specification.Width);
-    SDL_SetNumberProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, Specification.Height);
+    SDL_SetStringProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_TITLE_STRING, Description.Title.c_str());
+    SDL_SetNumberProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_WIDTH_NUMBER, Description.Width);
+    SDL_SetNumberProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_HEIGHT_NUMBER, Description.Height);
     SDL_SetNumberProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_X_NUMBER, SDL_WINDOWPOS_CENTERED);
     SDL_SetNumberProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED);
-    SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN, !Specification.bEnableDecoration);
-    SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, Specification.bEnableResizing);
+    SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN, !Description.bEnableDecoration);
+    SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, Description.bEnableResizing);
     SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
 
     m_WindowHandle = SDL_CreateWindowWithProperties(WindowProperties);
     if (!m_WindowHandle)
     {
-        ENGINE_LOG_ERROR_TAG("Core", "Failed to create window '{}'! ({})", m_Specification.Title, SDL_GetError());
+        ENGINE_LOG_ERROR_TAG("Core", "Failed to create window '{}'! ({})", m_Description.Title, SDL_GetError());
         return false;
     }
 
     SDL_DestroyProperties(WindowProperties);
 
-    SetWindowMode(m_Specification.WindowMode);
+    SetWindowMode(m_Description.WindowMode);
 
     // With high pixel density enabled, the pixel size can differ from the requested window size, so query it rather than assuming that they're the same.
     int32 PixelWidth = 0, PixelHeight = 0;

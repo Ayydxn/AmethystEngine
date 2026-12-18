@@ -48,7 +48,7 @@ void CInputSystem::EndFrame()
     m_MouseState.ScrollX = 0.0f;
     m_MouseState.ScrollY = 0.0f;
 
-    m_TickEvents.clear();
+    m_TimestampedInputEvents.clear();
 
     TransitionPressedKeys();
     TransitionPressedMouseButtons();
@@ -240,7 +240,7 @@ void CInputSystem::OnEvent(IEvent& Event)
             TimestampedInputEvent.Key = KeyPressedEvent.GetKey();
             TimestampedInputEvent.TimestampNs = KeyPressedEvent.TimestampNs;
 
-            m_TickEvents.push_back(TimestampedInputEvent);
+            m_TimestampedInputEvents.push_back(TimestampedInputEvent);
         }
 
         return false;
@@ -256,7 +256,7 @@ void CInputSystem::OnEvent(IEvent& Event)
         TimestampedInputEvent.Key = KeyReleasedEvent.GetKey();
         TimestampedInputEvent.TimestampNs = KeyReleasedEvent.TimestampNs;
 
-        m_TickEvents.push_back(TimestampedInputEvent);
+        m_TimestampedInputEvents.push_back(TimestampedInputEvent);
 
         return false;
     });
@@ -402,7 +402,7 @@ void CInputSystem::OnGamepadButtonChanged(uint32 GamepadID, EGamepadButton Butto
     TimestampedInputEvent.GamepadButton = Button;
     TimestampedInputEvent.TimestampNs = TimestampNs;
 
-    m_TickEvents.push_back(TimestampedInputEvent);
+    m_TimestampedInputEvents.push_back(TimestampedInputEvent);
 }
 
 int32 CInputSystem::FindGamepadSlotByID(uint32 GamepadID) const

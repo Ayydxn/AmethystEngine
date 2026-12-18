@@ -20,7 +20,7 @@ public:
 private:
     void OnEvent(IEvent& Event);
 
-    FWindowDescription BuildWindowSpecification() const;
+    FWindowDescription BuildWindowDescription() const;
 
     float ResolveDefaultRenderIntervalSeconds() const;
 private:

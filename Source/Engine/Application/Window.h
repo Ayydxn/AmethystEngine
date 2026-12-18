@@ -57,7 +57,7 @@ public:
     CWindow(const CWindow&) = delete;
     CWindow& operator=(const CWindow&) = delete;
 
-    bool Initialize(const FWindowDescription& Specification);
+    bool Initialize(const FWindowDescription& Description);
     void Destroy();
 
     // Because every window we create will have high pixel density enabled, what these two sets of functions return can differ.
@@ -89,7 +89,7 @@ public:
     const std::string& GetTitle() const { return m_WindowState.Title; }
     void SetTitle(const std::string& Title);
 
-    const FWindowDescription& GetSpecification() const { return m_Specification; }
+    const FWindowDescription& GetDescription() const { return m_Description; }
 
     float GetDisplayRefreshRate() const;
 
@@ -109,7 +109,7 @@ protected:
     };
 protected:
     CWindowState m_WindowState = {};
-    FWindowDescription m_Specification = {};
+    FWindowDescription m_Description = {};
 private:
     SDL_Window* m_WindowHandle = nullptr;
 };

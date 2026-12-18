@@ -83,7 +83,7 @@ public:
     /* -- Timestamped Events  -- */
     /*----------------------------*/
 
-    const std::vector<FTimestampedInputEvent>& GetTickEvents() const { return m_TickEvents; }
+    const std::vector<FTimestampedInputEvent>& GetTimestampedInputs() const { return m_TimestampedInputEvents; }
 private:
     void OnEvent(IEvent& Event);
 
@@ -118,5 +118,5 @@ private:
     std::unordered_map<std::string, std::vector<FInputActionBinding>> m_ActionBindings;
     std::unordered_map<std::string, std::vector<FInputAxisBinding>> m_AxisBindings;
 
-    std::vector<FTimestampedInputEvent> m_TickEvents;
+    std::vector<FTimestampedInputEvent> m_TimestampedInputEvents;
 };
