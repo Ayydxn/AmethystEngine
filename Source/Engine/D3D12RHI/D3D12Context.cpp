@@ -52,6 +52,8 @@ void CD3D12Context::Destroy()
 
 void CD3D12Context::WaitIdle()
 {
+    if (m_Device)
+        m_Device->WaitIdle();
 }
 
 void CD3D12Context::OnWindowResized(uint32 NewWidth, uint32 NewHeight)

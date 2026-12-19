@@ -258,11 +258,16 @@ bool CD3D12Device::Initialize(IDXGIFactory6* DXGIFactory, bool bEnableValidation
     if (bEnableValidationLayers)
         ConfigureInfoQueue();
 
+    if (!m_GraphicsQueue.Initialize(m_Device.Get(), D3D12_COMMAND_LIST_TYPE_DIRECT, L"Graphics Queue"))
+        return false;
+
     return true;
 }
 
 void CD3D12Device::Destroy()
 {
+    m_GraphicsQueue.Destroy();
+
     if (m_InfoQueue1)
     {
         m_InfoQueue1->UnregisterMessageCallback(m_MessageCallbackCookie);
@@ -271,6 +276,11 @@ void CD3D12Device::Destroy()
 
     m_Device.Reset();
     m_Adapter.Reset();
+}
+
+void CD3D12Device::WaitIdle()
+{
+    m_GraphicsQueue.WaitIdle();
 }
 
 bool CD3D12Device::SelectAdapter(IDXGIFactory6* DXGIFactory)

@@ -1,5 +1,7 @@
 ﻿#pragma once
 
+#include "D3D12Queue.h"
+
 #include <d3d12.h>
 #include <dxgi1_6.h>
 #include <wrl/client.h>
@@ -36,20 +38,25 @@ public:
     bool Initialize(IDXGIFactory6* DXGIFactory, bool bEnableValidationLayers);
     void Destroy();
 
+    void WaitIdle();
+
     IDXGIAdapter4* GetAdapter() const { return m_Adapter.Get(); }
     ID3D12Device10* GetDevice() const { return m_Device.Get(); }
+    CD3D12Queue& GetGraphicsQueue() { return m_GraphicsQueue; }
     const FD3D12DeviceInfo& GetDeviceInfo() const { return m_DeviceInfo; }
 private:
     bool SelectAdapter(IDXGIFactory6* DXGIFactory);
     void LogDeviceInfo() const;
     void ConfigureInfoQueue();
 private:
-    FD3D12DeviceInfo m_DeviceInfo;
-
     Microsoft::WRL::ComPtr<IDXGIAdapter4> m_Adapter;
     Microsoft::WRL::ComPtr<ID3D12Device10> m_Device;
 
     // Only populated when the debug layer is active and the system supports ID3D12InfoQueue1.
     Microsoft::WRL::ComPtr<ID3D12InfoQueue1> m_InfoQueue1;
+
+    CD3D12Queue m_GraphicsQueue;
+    FD3D12DeviceInfo m_DeviceInfo;
+
     DWORD m_MessageCallbackCookie = 0;
 };
