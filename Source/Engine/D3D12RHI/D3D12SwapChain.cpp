@@ -1,0 +1,183 @@
+﻿#include "AmethystPCH.h"
+#include "D3D12SwapChain.h"
+#include "D3D12Utils.h"
+
+bool CD3D12SwapChain::Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Device, CD3D12Queue& PresentQueue, HWND WindowHandle, uint32 Width, uint32 Height,
+    uint32 BufferCount, bool bRequestVSync, bool bIsTearingSupported)
+{
+    m_Device = Device;
+    m_PresentQueue = &PresentQueue;
+
+    m_Width = Width;
+    m_Height = Height;
+    m_BufferCount = BufferCount;
+
+    bIsVSyncEnabled = bRequestVSync;
+    bTearingSupported = bIsTearingSupported;
+
+    DXGI_SWAP_CHAIN_DESC1 SwapChainDescription;
+    SwapChainDescription.Width = Width;
+    SwapChainDescription.Height = Height;
+    SwapChainDescription.Format = m_Format;
+    SwapChainDescription.Stereo = FALSE;
+    SwapChainDescription.SampleDesc.Count = 1;
+    SwapChainDescription.SampleDesc.Quality = 0;
+    SwapChainDescription.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
+    SwapChainDescription.BufferCount = BufferCount;
+    SwapChainDescription.Scaling = DXGI_SCALING_STRETCH;
+    SwapChainDescription.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
+    SwapChainDescription.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
+    SwapChainDescription.Flags = GetSwapChainFlags();
+
+    // A swap chain is created against the queue it will present on.
+    Microsoft::WRL::ComPtr<IDXGISwapChain1> SwapChain1;
+    if (!D3D12_CHECK(DXGIFactory->CreateSwapChainForHwnd(PresentQueue.GetQueue(), WindowHandle, &SwapChainDescription, nullptr, nullptr, &SwapChain1)))
+        return false;
+
+    if (!D3D12_CHECK(SwapChain1.As(&m_SwapChain)))
+        return false;
+
+    // SDL owns fullscreen transitions, so stop DXGI from also reacting to Alt+Enter.
+    D3D12_CHECK(DXGIFactory->MakeWindowAssociation(WindowHandle, DXGI_MWA_NO_ALT_ENTER));
+
+    if (!CreateRenderTargetViewHeap())
+        return false;
+
+    return CreateBackBuffers();
+}
+
+void CD3D12SwapChain::Destroy()
+{
+    // The GPU may still be rendering into the back buffers.
+    if (m_PresentQueue && m_PresentQueue->GetQueue())
+        m_PresentQueue->WaitIdle();
+
+    ReleaseBackBuffers();
+
+    m_RenderTargetViewHeap.Reset();
+    m_SwapChain.Reset();
+    m_Device.Reset();
+
+    m_PresentQueue = nullptr;
+}
+
+void CD3D12SwapChain::Resize(uint32 NewWidth, uint32 NewHeight)
+{
+    m_PendingWidth = NewWidth;
+    m_PendingHeight = NewHeight;
+    bIsResizePending = true;
+}
+
+bool CD3D12SwapChain::ApplyPendingResize()
+{
+    if (!bIsResizePending)
+        return true;
+
+    bIsResizePending = false;
+
+    if (m_PendingWidth == 0 || m_PendingHeight == 0)
+    {
+        m_bIsRenderable = false;
+        return true;
+    }
+
+    m_bIsRenderable = true;
+
+    // Restored from minimized at the same size, or a resize event that didn't actually change anything.
+    if (m_PendingWidth == m_Width && m_PendingHeight == m_Height)
+        return true;
+
+    // ResizeBuffers fails if anything still references the old buffers, and the GPU may still be rendering into them.
+    m_PresentQueue->WaitIdle();
+    ReleaseBackBuffers();
+
+    if (!D3D12_CHECK(m_SwapChain->ResizeBuffers(m_BufferCount, m_PendingWidth, m_PendingHeight, DXGI_FORMAT_UNKNOWN, GetSwapChainFlags())))
+        return false;
+
+    m_Width = m_PendingWidth;
+    m_Height = m_PendingHeight;
+
+    return CreateBackBuffers();
+}
+
+bool CD3D12SwapChain::Present() const
+{
+    const UINT PresentFlags = (!bIsVSyncEnabled && bTearingSupported) ? DXGI_PRESENT_ALLOW_TEARING : 0;
+
+    const HRESULT PresentResult = m_SwapChain->Present(bIsVSyncEnabled ? TRUE : FALSE, PresentFlags);
+    if (FAILED(PresentResult))
+    {
+        ENGINE_LOG_ERROR_TAG("D3D12RHI", "Present failed with HRESULT {}", CD3D12Utils::ConvertHResultToString(PresentResult));
+
+        if (PresentResult == DXGI_ERROR_DEVICE_REMOVED || PresentResult == DXGI_ERROR_DEVICE_RESET)
+            ENGINE_LOG_ERROR_TAG("D3D12RHI", "The device was removed. Reason: {}", CD3D12Utils::ConvertHResultToString(m_Device->GetDeviceRemovedReason()));
+
+        return false;
+    }
+
+    return true;
+}
+
+ID3D12Resource* CD3D12SwapChain::GetCurrentBackBuffer() const
+{
+    return m_BackBuffers[m_SwapChain->GetCurrentBackBufferIndex()].Get();
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE CD3D12SwapChain::GetCurrentRenderTargetView() const
+{
+    D3D12_CPU_DESCRIPTOR_HANDLE Handle = m_RenderTargetViewHeap->GetCPUDescriptorHandleForHeapStart();
+    Handle.ptr += static_cast<SIZE_T>(m_SwapChain->GetCurrentBackBufferIndex()) * m_RenderTargetViewDescriptorSize;
+
+    return Handle;
+}
+
+bool CD3D12SwapChain::CreateRenderTargetViewHeap()
+{
+    D3D12_DESCRIPTOR_HEAP_DESC HeapDescription;
+    HeapDescription.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
+    HeapDescription.NumDescriptors = m_BufferCount;
+    HeapDescription.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
+    HeapDescription.NodeMask = 0;
+
+    if (!D3D12_CHECK(m_Device->CreateDescriptorHeap(&HeapDescription, IID_PPV_ARGS(&m_RenderTargetViewHeap))))
+        return false;
+
+    m_RenderTargetViewHeap->SetName(L"Swap Chain RTV Heap");
+
+    // Descriptor sizes are hardware-specific, so the stride between descriptors in a heap has to be queried.
+    m_RenderTargetViewDescriptorSize = m_Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+
+    return true;
+}
+
+bool CD3D12SwapChain::CreateBackBuffers()
+{
+    m_BackBuffers.resize(m_BufferCount);
+
+    D3D12_CPU_DESCRIPTOR_HANDLE RenderTargetViewHandle = m_RenderTargetViewHeap->GetCPUDescriptorHandleForHeapStart();
+    for (uint32 BufferIndex = 0; BufferIndex < m_BufferCount; BufferIndex++)
+    {
+        if (!D3D12_CHECK(m_SwapChain->GetBuffer(BufferIndex, IID_PPV_ARGS(&m_BackBuffers[BufferIndex]))))
+            return false;
+
+        m_BackBuffers[BufferIndex]->SetName(std::format(L"Swap Chain Back Buffer {}", BufferIndex).c_str());
+
+        m_Device->CreateRenderTargetView(m_BackBuffers[BufferIndex].Get(), nullptr, RenderTargetViewHandle);
+
+        RenderTargetViewHandle.ptr += m_RenderTargetViewDescriptorSize;
+    }
+
+    return true;
+}
+
+void CD3D12SwapChain::ReleaseBackBuffers()
+{
+    m_BackBuffers.clear();
+}
+
+UINT CD3D12SwapChain::GetSwapChainFlags() const
+{
+    // The flag has to be set whenever tearing is available (even with VSync on) since it can't be added after creation.
+    // Whether a given present tears is decided in Present().
+    return bTearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
+}

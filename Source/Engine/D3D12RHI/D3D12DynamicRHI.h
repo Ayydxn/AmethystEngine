@@ -9,8 +9,12 @@ public:
     explicit CD3D12DynamicRHI(CD3D12Context& D3D12Context);
     ~CD3D12DynamicRHI() override = default;
 
-    bool BeginFrame() override;
-    void EndFrame() override;
+    ERHIFrameStatus BeginFrame() override;
+    bool EndFrame() override;
 private:
     CD3D12Context& m_D3D12Context;
+    CD3D12SwapChain& m_SwapChain;
+    CD3D12CommandContext& m_CommandContext;
+
+    uint32 m_FrameIndex = 0;
 };

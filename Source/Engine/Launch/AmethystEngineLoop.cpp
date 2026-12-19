@@ -88,11 +88,36 @@ void CAmethystEngineLoop::Tick()
 
     if (m_FramePacer.IsRenderDue())
     {
-        if (!bIsWindowMinimized && m_EngineContext.GetRenderer().BeginFrame())
+        if (!bIsWindowMinimized)
         {
-            m_AmethystGame->Render();
+            switch (m_EngineContext.GetRenderer().BeginFrame())
+            {
+                case ERHIFrameStatus::Ready:
+                {
+                    m_AmethystGame->Render();
 
-            m_EngineContext.GetRenderer().EndFrame();
+                    if (!m_EngineContext.GetRenderer().EndFrame())
+                    {
+                        ENGINE_LOG_CRITICAL_TAG("Renderer", "The RHI ({}) failed to end the current frame! Shutting down...", GetRHIBackendName(*m_SelectedRHIBackend));
+
+                        bIsShutdownRequested = true;
+                    }
+
+                    break;
+                }
+
+                case ERHIFrameStatus::NotReady: break;
+
+                case ERHIFrameStatus::Error:
+                {
+                    ENGINE_LOG_CRITICAL_TAG("Renderer", "The RHI ({}) failed to begin rendering the current frame! Shutting down...",
+                        GetRHIBackendName(*m_SelectedRHIBackend));
+
+                    bIsShutdownRequested = true;
+
+                    break;
+                }
+            }
         }
 
         m_FramePacer.OnRenderExecuted();

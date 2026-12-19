@@ -5,12 +5,12 @@ void CRenderer::Initialize()
 {
 }
 
-bool CRenderer::BeginFrame() const
+ERHIFrameStatus CRenderer::BeginFrame() const
 {
     return m_DynamicRHI.BeginFrame();
 }
 
-void CRenderer::EndFrame() const
+bool CRenderer::EndFrame() const
 {
-    m_DynamicRHI.EndFrame();
+    return m_DynamicRHI.EndFrame();
 }

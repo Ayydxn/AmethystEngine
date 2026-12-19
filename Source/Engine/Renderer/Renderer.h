@@ -15,8 +15,8 @@ public:
 
     void Initialize();
 
-    bool BeginFrame() const;
-    void EndFrame() const;
+    ERHIFrameStatus BeginFrame() const;
+    bool EndFrame() const;
 
     ERHIBackend GetRHIBackend() const { return m_RHIBackend; }
     IRHIContext& GetRHIContext() const { return m_RHIContext; }

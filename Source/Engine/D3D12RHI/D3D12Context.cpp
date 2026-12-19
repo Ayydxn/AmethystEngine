@@ -29,6 +29,15 @@ bool CD3D12Context::Initialize(const FNativeWindowHandle& NativeWindowHandle, ui
     if (!m_Device->Initialize(m_DXGIFactory.Get(), bEnableValidationLayers))
         return false;
 
+    m_SwapChain = std::make_unique<CD3D12SwapChain>();
+    if (!m_SwapChain->Initialize(m_DXGIFactory.Get(), m_Device->GetDevice(), m_Device->GetGraphicsQueue(), static_cast<HWND>(NativeWindowHandle.Win32.Hwnd),
+        InitialWindowWidth, InitialWindowHeight, DefaultFramesInFlight, bRequestVSync, bIsTearingSupported))
+        return false;
+
+    m_CommandContext = std::make_unique<CD3D12CommandContext>();
+    if (!m_CommandContext->Initialize(m_Device->GetDevice(), m_Device->GetGraphicsQueue(), DefaultFramesInFlight))
+        return false;
+
     return true;
 }
 
