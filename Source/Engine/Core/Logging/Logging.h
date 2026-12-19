@@ -40,8 +40,7 @@ public:
     template<typename... Arguments>
     static void LogAssertMessage(ELogType LogType, std::string_view Prefix, std::string_view Message, Arguments&& ... Args);
 private:
-    static std::string GetDateAsString();
-    static std::string GetBackupLogID();
+    static std::string GetTimestampString();
     static std::filesystem::path GetLogsDirectory();
 private:
     inline static std::shared_ptr<spdlog::logger> m_EngineLogger;

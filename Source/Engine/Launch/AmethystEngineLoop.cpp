@@ -2,6 +2,7 @@
 #include "AmethystEngineLoop.h"
 #include "Events/WindowEvents.h"
 #include "Logging/Logging.h"
+#include "Misc/Paths.h"
 
 namespace
 {
@@ -28,6 +29,7 @@ bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
 {
     m_CommandLine = CCommandLine(ArgumentCount, Arguments);
 
+    CPaths::Initialize();
     CLogging::Initialize();
 
     return true;
