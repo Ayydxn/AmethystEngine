@@ -25,6 +25,8 @@ private:
     float ResolveDefaultRenderIntervalSeconds() const;
     ERHIBackend ResolveRHIBackend(); // TODO: (Ayydxn) Remove from this class. Should be handled by some sort of game settings class.
 private:
+    static constexpr uint32 FramesToPresentBeforeShowingWindow = 2;
+
     std::unique_ptr<CAmethystGame> m_AmethystGame;
 
     CEngineContext m_EngineContext;
@@ -35,6 +37,8 @@ private:
     std::optional<ERHIBackend> m_SelectedRHIBackend = std::nullopt;
 
     CEventBroadcaster::FListenerHandle m_GlobalEventListenerHandle = 0;
+
+    uint32 m_PresentedFrameCount = 0;
 
     bool bIsWindowMinimized = false;
     bool bIsShutdownRequested = false;

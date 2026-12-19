@@ -67,6 +67,8 @@ void CD3D12Context::WaitIdle()
 
 void CD3D12Context::OnWindowResized(uint32 NewWidth, uint32 NewHeight)
 {
+    if (m_SwapChain)
+        m_SwapChain->Resize(NewWidth, NewHeight);
 }
 
 void CD3D12Context::EnableDebugLayer()

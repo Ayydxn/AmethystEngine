@@ -102,6 +102,10 @@ void CAmethystEngineLoop::Tick()
 
                         bIsShutdownRequested = true;
                     }
+                    else if (!m_Application.GetWindow().IsShown() && ++m_PresentedFrameCount >= FramesToPresentBeforeShowingWindow)
+                    {
+                        m_Application.GetWindow().Show();
+                    }
 
                     break;
                 }

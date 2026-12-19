@@ -149,6 +149,7 @@ bool CWindow::Initialize(const FWindowDescription& Description, EWindowSurfaceTy
     SDL_SetNumberProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_Y_NUMBER, SDL_WINDOWPOS_CENTERED);
     SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_BORDERLESS_BOOLEAN, !Description.bEnableDecoration);
     SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_RESIZABLE_BOOLEAN, Description.bEnableResizing);
+    SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_HIDDEN_BOOLEAN, true);
     SDL_SetBooleanProperty(WindowProperties, SDL_PROP_WINDOW_CREATE_HIGH_PIXEL_DENSITY_BOOLEAN, true);
 
     switch (WindowSurfaceType)
@@ -352,6 +353,17 @@ void CWindow::Maximize() const
 void CWindow::CenterOnScreen() const
 {
     SDL_SetWindowPosition(m_WindowHandle, SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED);
+}
+
+void CWindow::Show()
+{
+    if (m_WindowState.bIsShown)
+        return;
+
+    SDL_ShowWindow(m_WindowHandle);
+    SDL_RaiseWindow(m_WindowHandle);
+
+    m_WindowState.bIsShown = true;
 }
 
 void CWindow::SetWindowMode(EWindowMode NewWindowMode)

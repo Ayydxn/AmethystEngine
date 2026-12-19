@@ -85,6 +85,7 @@ public:
 
     void Maximize() const;
     void CenterOnScreen() const;
+    void Show();
 
     void SetEventCallbackFunction(FEventCallbackFunction EventCallbackFunction) { m_WindowState.EventCallbackFunction = std::move(EventCallbackFunction); }
 
@@ -95,6 +96,8 @@ public:
 
     const std::string& GetTitle() const { return m_WindowState.Title; }
     void SetTitle(const std::string& Title);
+
+    bool IsShown() const { return m_WindowState.bIsShown; }
 
     const FWindowDescription& GetDescription() const { return m_Description; }
 
@@ -111,6 +114,7 @@ protected:
         bool bWantsVSync = true;
         bool bIsDecorationEnabled = true;
         bool bIsResizingEnabled = true;
+        bool bIsShown = false;
 
         FEventCallbackFunction EventCallbackFunction;
     };
