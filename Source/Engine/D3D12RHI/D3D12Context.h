@@ -9,7 +9,7 @@
 class CD3D12Context final : public IRHIContext
 {
 public:
-    bool Initialize() override;
+    bool Initialize(const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight, bool bRequestVSync) override;
     void Destroy() override;
 
     void WaitIdle() override;

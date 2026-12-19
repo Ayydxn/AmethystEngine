@@ -1,13 +1,14 @@
 ﻿#pragma once
 
 #include "Core/CoreDefines.h"
+#include "RHICore/DynamicRHI.h"
 #include "RHICore/RHIContext.h"
 
 class AMETHYST_API CRenderer
 {
 public:
-    explicit CRenderer(ERHIBackend RHIBackend, IRHIContext& RHIContext)
-        : m_RHIBackend(RHIBackend), m_RHIContext(RHIContext) {}
+    explicit CRenderer(ERHIBackend RHIBackend, IRHIContext& RHIContext, IDynamicRHI& DynamicRHI)
+        : m_RHIBackend(RHIBackend), m_RHIContext(RHIContext), m_DynamicRHI(DynamicRHI) {}
 
     CRenderer(const CRenderer&) = delete;
     CRenderer& operator=(const CRenderer&) = delete;
@@ -22,4 +23,5 @@ public:
 private:
     ERHIBackend m_RHIBackend;
     IRHIContext& m_RHIContext;
+    IDynamicRHI& m_DynamicRHI;
 };

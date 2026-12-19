@@ -44,7 +44,12 @@ bool CAmethystEngineLoop::Initialize()
     if (!m_Application.Initialize(m_EngineContext, GetRHIBackendFromWindowSurfaceType(*m_SelectedRHIBackend), BuildWindowDescription()))
         return false;
 
-    if (!m_EngineContext.Initialize(*m_SelectedRHIBackend))
+    const FNativeWindowHandle& NativeWindowHandle = m_Application.GetWindow().GetNativeHandle();
+    const uint32 WindowPixelWidth = m_Application.GetWindow().GetPixelWidth();
+    const uint32 WindowPixelHeight = m_Application.GetWindow().GetPixelHeight();
+    const bool bWasVSyncRequested = m_Application.GetWindow().WantsVSync();
+
+    if (!m_EngineContext.Initialize(*m_SelectedRHIBackend, NativeWindowHandle, WindowPixelWidth, WindowPixelHeight, bWasVSyncRequested))
         return false;
 
     m_GlobalEventListenerHandle = m_EngineContext.GetEventBroadcaster().AddListener([this](IEvent& Event) { OnEvent(Event); }, 100);

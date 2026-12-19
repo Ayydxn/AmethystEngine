@@ -8,7 +8,7 @@
     #include <dxgidebug.h>
 #endif
 
-bool CD3D12Context::Initialize()
+bool CD3D12Context::Initialize(const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight, bool bRequestVSync)
 {
     if (bEnableValidationLayers)
         EnableDebugLayer();

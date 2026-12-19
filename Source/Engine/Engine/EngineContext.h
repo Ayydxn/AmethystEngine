@@ -5,6 +5,7 @@
 #include "Events/EventBroadcaster.h"
 #include "Input/InputSystem.h"
 #include "Renderer/Renderer.h"
+#include "RHICore/DynamicRHI.h"
 #include "RHICore/RHIContext.h"
 
 class AMETHYST_API CEngineContext
@@ -15,7 +16,7 @@ public:
     CEngineContext(const CEngineContext&) = delete;
     CEngineContext& operator=(const CEngineContext&) = delete;
 
-    bool Initialize(ERHIBackend RHIBackend);
+    bool Initialize(ERHIBackend RHIBackend, const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight, bool bRequestVSync);
     void Shutdown();
 
     IRHIContext& GetRHIContext() const { return *m_RHIContext; }
@@ -27,6 +28,7 @@ private:
     void SetFrameStats(const FFrameStats& FrameStats) { m_FrameStats = FrameStats; }
 private:
     std::unique_ptr<IRHIContext> m_RHIContext;
+    std::unique_ptr<IDynamicRHI> m_DynamicRHI;
     std::unique_ptr<CRenderer> m_Renderer;
 
     CEventBroadcaster m_EventBroadcaster;

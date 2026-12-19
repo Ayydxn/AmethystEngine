@@ -13,7 +13,7 @@ public:
     IRHIContext(const IRHIContext&) = delete;
     IRHIContext& operator=(const IRHIContext&) = delete;
 
-    virtual bool Initialize() = 0;
+    virtual bool Initialize(const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight, bool bRequestVSync) = 0;
     virtual void Destroy() = 0;
 
     virtual void WaitIdle() = 0;

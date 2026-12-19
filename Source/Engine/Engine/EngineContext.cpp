@@ -1,15 +1,18 @@
 #include "AmethystPCH.h"
 #include "EngineContext.h"
 
-bool CEngineContext::Initialize(ERHIBackend RHIBackend)
+bool CEngineContext::Initialize(ERHIBackend RHIBackend, const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight,
+    bool bRequestVSync)
 {
     m_InputSystem.Initialize(m_EventBroadcaster);
 
     m_RHIContext = CreateRHIContext(RHIBackend);
-    if (!m_RHIContext->Initialize())
+    if (!m_RHIContext->Initialize(NativeWindowHandle, InitialWindowWidth, InitialWindowHeight, bRequestVSync))
         return false;
 
-    m_Renderer = std::make_unique<CRenderer>(RHIBackend, *m_RHIContext);
+    m_DynamicRHI = CreateDynamicRHI(RHIBackend, *m_RHIContext);
+
+    m_Renderer = std::make_unique<CRenderer>(RHIBackend, *m_RHIContext, *m_DynamicRHI);
     m_Renderer->Initialize();
 
     return true;

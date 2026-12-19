@@ -7,9 +7,10 @@ void CRenderer::Initialize()
 
 bool CRenderer::BeginFrame() const
 {
-    return true;
+    return m_DynamicRHI.BeginFrame();
 }
 
 void CRenderer::EndFrame() const
 {
+    m_DynamicRHI.EndFrame();
 }
