@@ -25,12 +25,22 @@ bool CD3D12Context::Initialize()
     if (SUCCEEDED(m_DXGIFactory->CheckFeatureSupport(DXGI_FEATURE_PRESENT_ALLOW_TEARING, &AllowTearing, sizeof(AllowTearing))))
         bIsTearingSupported = (AllowTearing == TRUE);
 
+    m_Device = std::make_unique<CD3D12Device>();
+    if (!m_Device->Initialize(m_DXGIFactory.Get(), bEnableValidationLayers))
+        return false;
+
     return true;
 }
 
 void CD3D12Context::Destroy()
 {
     WaitIdle();
+
+    if (m_Device)
+    {
+        m_Device->Destroy();
+        m_Device.reset();
+    }
 
     // Everything that holds a D3D12 or DXGI object (device, queues, swap chain, allocators, etc.) must be released before this call.
     // Anything still alive when ReportLiveObjects() runs is reported as a leak, including objects that a member destructor would've released a moment later.

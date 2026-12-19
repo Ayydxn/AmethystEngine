@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "D3D12Device.h"
 #include "RHICore/RHIContext.h"
 
 #include <dxgi1_6.h>
@@ -16,6 +17,7 @@ public:
     void OnWindowResized(uint32 NewWidth, uint32 NewHeight) override;
 
     IDXGIFactory6* GetDXGIFactory() const { return m_DXGIFactory.Get(); }
+    CD3D12Device& GetDevice() const { return *m_Device; }
     bool IsTearingSupported() const { return bIsTearingSupported; }
 private:
     void EnableDebugLayer();
@@ -32,6 +34,7 @@ private:
     static constexpr bool bEnableGPUBasedValidation = false;
 
     Microsoft::WRL::ComPtr<IDXGIFactory6> m_DXGIFactory;
+    std::unique_ptr<CD3D12Device> m_Device;
 
     bool bIsTearingSupported = false;
 };

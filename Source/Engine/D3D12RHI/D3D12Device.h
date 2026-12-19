@@ -1,0 +1,55 @@
+﻿#pragma once
+
+#include <d3d12.h>
+#include <dxgi1_6.h>
+#include <wrl/client.h>
+
+struct FD3D12DeviceInfo
+{
+    std::string AdapterName;
+    std::string VendorName;
+    std::string DriverVersion;
+
+    uint32 VendorID = 0;
+
+    uint64 DedicatedVideoMemoryBytes = 0;
+    uint64 SharedSystemMemoryBytes = 0;
+
+    D3D_FEATURE_LEVEL MaxFeatureLevel = D3D_FEATURE_LEVEL_11_0;
+    D3D_SHADER_MODEL ShaderModel = D3D_SHADER_MODEL_5_1;
+    D3D12_RESOURCE_BINDING_TIER ResourceBindingTier = D3D12_RESOURCE_BINDING_TIER_1;
+
+    // This is true for integrated GPUs (CPU and GPU share the same memory), false for discrete GPUs.
+    bool bUsesUnifiedMemoryArchitecture = false;
+
+    bool bEnhancedBarriersSupported = false;
+};
+
+class CD3D12Device
+{
+public:
+    CD3D12Device() = default;
+
+    CD3D12Device(const CD3D12Device&) = delete;
+    CD3D12Device& operator=(const CD3D12Device&) = delete;
+
+    bool Initialize(IDXGIFactory6* DXGIFactory, bool bEnableValidationLayers);
+    void Destroy();
+
+    IDXGIAdapter4* GetAdapter() const { return m_Adapter.Get(); }
+    ID3D12Device10* GetDevice() const { return m_Device.Get(); }
+    const FD3D12DeviceInfo& GetDeviceInfo() const { return m_DeviceInfo; }
+private:
+    bool SelectAdapter(IDXGIFactory6* DXGIFactory);
+    void LogDeviceInfo() const;
+    void ConfigureInfoQueue();
+private:
+    FD3D12DeviceInfo m_DeviceInfo;
+
+    Microsoft::WRL::ComPtr<IDXGIAdapter4> m_Adapter;
+    Microsoft::WRL::ComPtr<ID3D12Device10> m_Device;
+
+    // Only populated when the debug layer is active and the system supports ID3D12InfoQueue1.
+    Microsoft::WRL::ComPtr<ID3D12InfoQueue1> m_InfoQueue1;
+    DWORD m_MessageCallbackCookie = 0;
+};
