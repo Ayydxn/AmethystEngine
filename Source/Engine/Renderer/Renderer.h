@@ -3,6 +3,7 @@
 #include "Core/CoreDefines.h"
 #include "RHICore/DynamicRHI.h"
 #include "RHICore/RHIContext.h"
+#include "Shaders/ShaderCompiler.h"
 
 class AMETHYST_API CRenderer
 {
@@ -14,6 +15,7 @@ public:
     CRenderer& operator=(const CRenderer&) = delete;
 
     void Initialize();
+    void Shutdown();
 
     ERHIFrameStatus BeginFrame() const;
     bool EndFrame() const;
@@ -24,4 +26,6 @@ private:
     ERHIBackend m_RHIBackend;
     IRHIContext& m_RHIContext;
     IDynamicRHI& m_DynamicRHI;
+
+    CShaderCompiler m_ShaderCompiler;
 };

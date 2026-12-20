@@ -6,7 +6,7 @@ project "Game"
     pchsource "%{SourceDir}/Engine/AmethystPCH.cpp"
     pchheader "AmethystPCH.h"
 
-    IncludeDependencies({ "spdlog" })
+    IncludeDependencies({ "spdlog", "Slang" })
 
     files
     {
@@ -34,6 +34,11 @@ project "Game"
     filter "configurations:Distribution"
         kind "WindowedApp"
 
+        postbuildcommands
+        {
+            '{COPYDIR} "%{wks.location}/Assets" "%{cfg.targetdir}/Assets"'
+        }
+
     filter "system:windows"
         entrypoint "WinMainCRTStartup"
         targetname "FridayNightFunkin-Win64-%{cfg.buildcfg}"
@@ -47,7 +52,7 @@ project "Game"
             '{COPYFILE} "%{wks.location}/Source/ThirdParty/Slang/Binaries/Win64/*.dll" "%{cfg.buildtarget.directory}"'
         }
 
-    filter { "system:windows", "configurations:not Distribution"}
+    filter { "system:windows", "configurations:not Distribution" }
         postbuildcommands
         {
             '{COPYFILE} "%{wks.location}/Source/ThirdParty/AgilitySDK/Binaries/d3d12SDKLayers.dll" "%{cfg.buildtarget.directory}/D3D12"'

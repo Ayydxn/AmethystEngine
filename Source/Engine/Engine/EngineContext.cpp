@@ -20,6 +20,7 @@ bool CEngineContext::Initialize(ERHIBackend RHIBackend, const FNativeWindowHandl
 
 void CEngineContext::Shutdown()
 {
+    m_Renderer->Shutdown();
     m_Renderer.reset();
 
     m_RHIContext->Destroy();

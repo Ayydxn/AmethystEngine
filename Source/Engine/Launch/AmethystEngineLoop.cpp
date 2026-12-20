@@ -3,6 +3,7 @@
 #include "Events/WindowEvents.h"
 #include "Logging/Logging.h"
 #include "Misc/Paths.h"
+#include "Utils/FileUtils.h"
 
 namespace
 {
@@ -29,8 +30,11 @@ bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
 {
     m_CommandLine = CCommandLine(ArgumentCount, Arguments);
 
-    CPaths::Initialize();
+    CPaths::Initialize(m_CommandLine);
     CLogging::Initialize();
+
+    ENGINE_LOG_INFO_TAG("IO", "Resolved assets directory: '{}'", CFileUtils::RedactUserFolderFromFilepath(CPaths::GetAssetsDirectory()));
+    ENGINE_LOG_INFO_TAG("IO", "Resolved game directory: '{}'", CFileUtils::RedactUserFolderFromFilepath(CPaths::GetGameDirectory()));
 
     return true;
 }
