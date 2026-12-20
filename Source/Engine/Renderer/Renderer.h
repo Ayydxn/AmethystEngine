@@ -4,6 +4,7 @@
 #include "RHICore/DynamicRHI.h"
 #include "RHICore/RHIContext.h"
 #include "Shaders/ShaderCompiler.h"
+#include "Shaders/ShaderLibrary.h"
 
 class AMETHYST_API CRenderer
 {
@@ -20,12 +21,23 @@ public:
     ERHIFrameStatus BeginFrame() const;
     bool EndFrame() const;
 
+    void AddShader(const std::shared_ptr<IShader>& Shader);
+
+    void LoadShader(const std::filesystem::path& Filepath);
+    void LoadShader(const std::string& Name, const std::filesystem::path& Filepath);
+
+    const std::shared_ptr<IShader>& GetShader(const std::string& Name) const { return m_ShaderLibrary.GetShader(Name); }
+
     ERHIBackend GetRHIBackend() const { return m_RHIBackend; }
     IRHIContext& GetRHIContext() const { return m_RHIContext; }
+private:
+    const FShaderLoadContext& MakeShaderLoadContext();
 private:
     ERHIBackend m_RHIBackend;
     IRHIContext& m_RHIContext;
     IDynamicRHI& m_DynamicRHI;
 
     CShaderCompiler m_ShaderCompiler;
+    CShaderLibrary m_ShaderLibrary;
+
 };
