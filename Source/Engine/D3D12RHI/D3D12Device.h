@@ -41,7 +41,7 @@ public:
     void WaitIdle();
 
     IDXGIAdapter4* GetAdapter() const { return m_Adapter.Get(); }
-    ID3D12Device10* GetDevice() const { return m_Device.Get(); }
+    ID3D12Device10* GetHandle() const { return m_Device.Get(); }
     CD3D12Queue& GetGraphicsQueue() { return m_GraphicsQueue; }
     const FD3D12DeviceInfo& GetDeviceInfo() const { return m_DeviceInfo; }
 private:

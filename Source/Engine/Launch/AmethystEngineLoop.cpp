@@ -178,6 +178,7 @@ void CAmethystEngineLoop::OnEvent(IEvent& Event)
 FWindowDescription CAmethystEngineLoop::BuildWindowDescription() const
 {
     FWindowDescription WindowDescription = {};
+    WindowDescription.Title = std::format("{} ({})", WindowDescription.Title, GetRHIBackendName(*m_SelectedRHIBackend));
 
     if (m_CommandLine.Flag("windowed"))
         WindowDescription.WindowMode = EWindowMode::Windowed;

@@ -2,6 +2,7 @@
 
 #include "D3D12CommandContext.h"
 #include "D3D12Device.h"
+#include "D3D12RootSignature.h"
 #include "D3D12SwapChain.h"
 #include "RHICore/RHIContext.h"
 
@@ -20,6 +21,7 @@ public:
 
     IDXGIFactory6* GetDXGIFactory() const { return m_DXGIFactory.Get(); }
     CD3D12Device& GetDevice() const { return *m_Device; }
+    ID3D12RootSignature* GetRootSignature() const { return m_RootSignature->GetHandle(); }
     CD3D12SwapChain& GetSwapChain() const { return *m_SwapChain; }
     CD3D12CommandContext& GetCommandContext() const { return *m_CommandContext; }
     bool IsTearingSupported() const { return bIsTearingSupported; }
@@ -43,6 +45,7 @@ private:
     Microsoft::WRL::ComPtr<IDXGIFactory6> m_DXGIFactory;
 
     std::unique_ptr<CD3D12Device> m_Device;
+    std::unique_ptr<CD3D12RootSignature> m_RootSignature;
     std::unique_ptr<CD3D12SwapChain> m_SwapChain;
     std::unique_ptr<CD3D12CommandContext> m_CommandContext;
 
