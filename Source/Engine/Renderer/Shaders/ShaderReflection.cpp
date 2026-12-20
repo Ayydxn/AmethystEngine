@@ -137,9 +137,9 @@ void CShaderReflection::ExtractEntryPointPushConstants(slang::EntryPointLayout* 
         return;
 
     slang::TypeLayoutReflection* ParamsTypeLayout = EntryPointParams->getTypeLayout();
-    const unsigned int FieldCount = ParamsTypeLayout->getFieldCount();
+    const uint32 FieldCount = ParamsTypeLayout->getFieldCount();
 
-    for (unsigned int i = 0; i < FieldCount; ++i)
+    for (uint32 i = 0; i < FieldCount; ++i)
     {
         slang::VariableLayoutReflection* Field = ParamsTypeLayout->getFieldByIndex(i);
         slang::TypeLayoutReflection* FieldTypeLayout = Field->getTypeLayout();

@@ -5,6 +5,8 @@
 
 void CShaderCompiler::Initialize(ERHIBackend RHIBackend)
 {
+    m_RHIBackend = RHIBackend;
+
     SlangGlobalSessionDesc GlobalSessionDescription = {};
     GlobalSessionDescription.enableGLSL = true;
 
@@ -113,6 +115,8 @@ void CShaderCompiler::CompileShader(const std::string& ShaderName, const std::st
     }
 
     // Retrieve and store the bytecode of the target format for each entry point
+    bool bAnyEntryPointFailed = false;
+
     for (uint32 i = 0; i < EntryPointCount; i++)
     {
         Slang::ComPtr<slang::IBlob> DiagnosticsBlob;
@@ -125,21 +129,31 @@ void CShaderCompiler::CompileShader(const std::string& ShaderName, const std::st
 
         DiagnoseIfNeeded(DiagnosticsBlob);
 
-        if (SLANG_FAILED(Result))
-            continue;
-
-        if (BytecodeBlob)
+        if (SLANG_FAILED(Result) || !BytecodeBlob)
         {
-            const auto Start = static_cast<const uint32*>(BytecodeBlob->getBufferPointer());
-            const size_t WordCount = BytecodeBlob->getBufferSize() / sizeof(uint32);
+            bAnyEntryPointFailed = true;
 
-            FCompiledShaderStage CompiledShaderStage;
-            CompiledShaderStage.ShaderStage = EntryPoint->getLayout()->getEntryPointByIndex(0)->getStage();
-            CompiledShaderStage.EntryPointName = EntryPointName;
-            CompiledShaderStage.Bytecode = std::vector(Start, Start + WordCount);
-
-            CompilationOutput[CompiledShaderStage.ShaderStage] = std::move(CompiledShaderStage);
+            continue;
         }
+
+        const auto Start = static_cast<const uint32*>(BytecodeBlob->getBufferPointer());
+        const size_t WordCount = BytecodeBlob->getBufferSize() / sizeof(uint32);
+
+        FCompiledShaderStage CompiledShaderStage;
+        CompiledShaderStage.ShaderStage = EntryPoint->getLayout()->getEntryPointByIndex(0)->getStage();
+        CompiledShaderStage.EntryPointName = EntryPointName;
+        CompiledShaderStage.Bytecode = std::vector(Start, Start + WordCount);
+
+        CompilationOutput[CompiledShaderStage.ShaderStage] = std::move(CompiledShaderStage);
+    }
+
+    if (bAnyEntryPointFailed)
+    {
+        ENGINE_LOG_ERROR_TAG("Renderer", "Failed to compile one or more entry points of shader '{}'!", ShaderName);
+
+        CompilationOutput.clear();
+
+        return;
     }
 
     // Reflect the whole composed program (every stage/entry point) in one pass, while ComposedProgram is still alive.
@@ -164,13 +178,18 @@ void CShaderCompiler::CompileShaderFromFile(const std::filesystem::path& ShaderF
     // TODO: (Ayydxn) Gate this behind some sort of renderer setting to toggle shader caching. For now, it's always enabled.
     const std::string ShaderSource = CFileUtils::ReadFile(ShaderFilepath);
     const uint64 SourceHash = CShaderCache::ComputeSourceHash(ShaderSource);
-    const std::filesystem::path CacheFilepath = CShaderCache::GetCacheFilepath(ShaderFilepath.stem().string());
+    const std::filesystem::path CacheFilepath = CShaderCache::GetCacheFilepath(m_RHIBackend, ShaderFilepath.stem().string());
 
     if (!bForceRecompile && CShaderCache::TryLoad(CacheFilepath, SourceHash, CompilationOutput, OutputReflectionData))
         return;
 
     CompileShader(ShaderFilepath.string(), ShaderSource, CompilationOutput, OutputReflectionData);
-    CShaderCache::Write(CacheFilepath, SourceHash, CompilationOutput, OutputReflectionData);
+
+    // CompilationOutput containing anything means that shader compilation succeeded and so only then should we write the cache file.
+    // This prevents invalid cache files being written when a shader fails to compile and problems occurring on subsequent runs when
+    // non-existent bytecode gets sent to the active graphics API for use.
+    if (!CompilationOutput.empty())
+        CShaderCache::Write(CacheFilepath, SourceHash, CompilationOutput, OutputReflectionData);
 }
 
 void CShaderCompiler::DiagnoseIfNeeded(slang::IBlob* DiagnosticsBlob)

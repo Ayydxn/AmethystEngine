@@ -62,6 +62,12 @@ struct FShaderCacheStageHeader
     uint32 BytecodeSize = 0;
 };
 
+struct FShaderBytecodeFormatInfo
+{
+    std::string FormatName;
+    std::string FormatFileExtension;
+};
+
 class CShaderCache
 {
 public:
@@ -69,8 +75,8 @@ public:
         FShaderReflectionData& ReflectionOutput);
     static void Write(const std::filesystem::path& CacheFilepath, uint64 SourceHash, const std::unordered_map<SlangStage, FCompiledShaderStage>& CompiledStages,
         const FShaderReflectionData& ReflectionData);
-    static void DumpBytecode(const std::filesystem::path& CacheFilepath, const std::filesystem::path& OutputDirectory);
+    static void DumpBytecode(ERHIBackend RHIBackend, const std::filesystem::path& CacheFilepath, const std::filesystem::path& OutputDirectory);
 
-    static std::filesystem::path GetCacheFilepath(const std::string& ShaderName);
+    static std::filesystem::path GetCacheFilepath(ERHIBackend RHIBackend, const std::string& ShaderName);
     static uint64 ComputeSourceHash(const std::string& ShaderSource);
 };

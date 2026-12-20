@@ -4,6 +4,45 @@
 #include "Core/Misc/Paths.h"
 #include "Utils/FileUtils.h"
 
+namespace
+{
+    FShaderBytecodeFormatInfo GetShaderBytecodeFormatInfo(ERHIBackend RHIBackend)
+    {
+        switch (RHIBackend)
+        {
+            case ERHIBackend::Vulkan: return
+            {
+                .FormatName = "SPIR-V",
+                .FormatFileExtension = ".spv"
+            };
+
+            case ERHIBackend::Direct3D11: return
+            {
+                .FormatName = "DXBC",
+                .FormatFileExtension = ".dxbc"
+            };
+
+            case ERHIBackend::Direct3D12: return
+            {
+                .FormatName = "DXIL",
+                .FormatFileExtension = ".dxil"
+            };
+
+            case ERHIBackend::Metal: return
+            {
+                .FormatName = "Metal Library",
+                .FormatFileExtension = ".metallib"
+            };
+
+            default: return
+            {
+                .FormatName = "Unknown Bytecode Format",
+                .FormatFileExtension = ".bin"
+            };
+        }
+    }
+}
+
 bool CShaderCache::TryLoad(const std::filesystem::path& CacheFilepath, uint64 SourceHash, std::unordered_map<SlangStage, FCompiledShaderStage>& Output,
     FShaderReflectionData& ReflectionOutput)
 {
@@ -96,6 +135,17 @@ void CShaderCache::Write(const std::filesystem::path& CacheFilepath, const uint6
 {
     const std::string RedactedCacheFilepath = CFileUtils::RedactUserFolderFromFilepath(CacheFilepath);
 
+    // The shader cache directory for a RHI backend only exists once something needs to be written into that directory.
+    // So, we make sure it exists first before we write anything into it.
+    std::error_code DirectoryCreationError;
+    std::filesystem::create_directories(CacheFilepath.parent_path(), DirectoryCreationError);
+
+    if (DirectoryCreationError)
+    {
+        ENGINE_LOG_ERROR_TAG("Renderer", "Failed to create the shader cache directory for '{}'! ({})", RedactedCacheFilepath, DirectoryCreationError.message());
+        return;
+    }
+
     std::ofstream FileWriter(CacheFilepath, std::ios::out | std::ios::binary);
     if (!FileWriter.is_open())
     {
@@ -155,8 +205,9 @@ void CShaderCache::Write(const std::filesystem::path& CacheFilepath, const uint6
     FileWriter.close();
 }
 
-void CShaderCache::DumpBytecode(const std::filesystem::path& CacheFilepath, const std::filesystem::path& OutputDirectory)
+void CShaderCache::DumpBytecode(ERHIBackend RHIBackend, const std::filesystem::path& CacheFilepath, const std::filesystem::path& OutputDirectory)
 {
+    const auto [BytecodeFormatName, BytecodeFormatFileExtension] = GetShaderBytecodeFormatInfo(RHIBackend);
     const std::string RedactedCacheFilepath = CFileUtils::RedactUserFolderFromFilepath(CacheFilepath);
 
     std::ifstream FileReader(CacheFilepath, std::ios::in | std::ios::binary);
@@ -171,7 +222,7 @@ void CShaderCache::DumpBytecode(const std::filesystem::path& CacheFilepath, cons
 
     if (ShaderCacheHeader.MagicNumber != CURRENT_MAGIC_NUMBER_IDENTIFIER)
     {
-        ENGINE_LOG_ERROR_TAG("Renderer", "Shader cache file '{}' is not a valid Funkin++ shader cache file!", RedactedCacheFilepath);
+        ENGINE_LOG_ERROR_TAG("Renderer", "Shader cache file '{}' is not a valid Amethyst Engine shader cache file!", RedactedCacheFilepath);
         return;
     }
 
@@ -202,7 +253,7 @@ void CShaderCache::DumpBytecode(const std::filesystem::path& CacheFilepath, cons
         std::vector<uint32> Bytecode(ShaderCacheStageHeader.BytecodeSize / sizeof(uint32));
         FileReader.read(reinterpret_cast<char*>(Bytecode.data()), ShaderCacheStageHeader.BytecodeSize);
 
-        const std::filesystem::path OutputFilepath = OutputDirectory / (CacheFilepath.stem().string() + "_" + EntryPointName + ".spv");
+        const std::filesystem::path OutputFilepath = OutputDirectory / (CacheFilepath.stem().string() + "_" + EntryPointName + BytecodeFormatFileExtension);
         std::ofstream FileWriter(OutputFilepath, std::ios::out | std::ios::binary);
 
         if (FileWriter.is_open())
@@ -211,14 +262,14 @@ void CShaderCache::DumpBytecode(const std::filesystem::path& CacheFilepath, cons
             FileWriter.flush();
             FileWriter.close();
 
-            ENGINE_LOG_INFO_TAG("Renderer", "Exported SPIR-V for entry point '{}' to '{}'", EntryPointName, OutputFilepath.string());
+            ENGINE_LOG_INFO_TAG("Renderer", "Exported {} for entry point '{}' to '{}'", BytecodeFormatName, EntryPointName, OutputFilepath.string());
         }
     }
 }
 
-std::filesystem::path CShaderCache::GetCacheFilepath(const std::string& ShaderName)
+std::filesystem::path CShaderCache::GetCacheFilepath(ERHIBackend RHIBackend, const std::string& ShaderName)
 {
-    return CPaths::GetShaderCacheDirectory() / (ShaderName + "." + SHADER_CACHE_FILE_EXTENSION);
+    return CPaths::GetShaderCacheDirectory(RHIBackend) / (ShaderName + "." + SHADER_CACHE_FILE_EXTENSION);
 }
 
 uint64 CShaderCache::ComputeSourceHash(const std::string& ShaderSource)

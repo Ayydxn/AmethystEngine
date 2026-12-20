@@ -1,10 +1,10 @@
 ﻿#pragma once
 
+#include "CommandLine.h"
 #include "Core/CoreDefines.h"
+#include "RHICore/RHITypes.h"
 
 #include <filesystem>
-
-#include "CommandLine.h"
 
 class AMETHYST_API CPaths
 {
@@ -15,6 +15,7 @@ public:
     static const std::filesystem::path& GetLogsDirectory();
     static const std::filesystem::path& GetAssetsDirectory();
     static const std::filesystem::path& GetShadersDirectory();
+    static std::filesystem::path GetShaderCacheDirectory(ERHIBackend RHIBackend);
     static const std::filesystem::path& GetShaderCacheDirectory();
 private:
     static std::filesystem::path ResolveAssetsDirectory(const CCommandLine& CommandLine, const std::filesystem::path& ExecutableDirectory);

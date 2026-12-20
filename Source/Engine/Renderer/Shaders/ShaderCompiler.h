@@ -35,5 +35,7 @@ private:
     Slang::ComPtr<slang::IGlobalSession> m_GlobalSession;
     Slang::ComPtr<slang::ISession> m_Session;
 
+    ERHIBackend m_RHIBackend;
+
     bool bIsInitialized = false;
 };

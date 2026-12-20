@@ -3,6 +3,23 @@
 
 #include <SDL3/SDL.h>
 
+namespace
+{
+    std::string_view GetRHIBackendDirectoryName(const ERHIBackend RHIBackend)
+    {
+        switch (RHIBackend)
+        {
+            case ERHIBackend::Vulkan: return "Vulkan";
+            case ERHIBackend::Direct3D11: return "D3D11";
+            case ERHIBackend::Direct3D12: return "D3D12";
+            case ERHIBackend::Metal: return "Metal";
+        }
+
+        verifyEnginef(false, "Failed to get the directory name of an unknown/unsupported RHI backend!")
+        return "Unknown";
+    }
+}
+
 void CPaths::Initialize(const CCommandLine& CommandLine)
 {
     if (bIsInitialized)
@@ -52,6 +69,13 @@ const std::filesystem::path& CPaths::GetShadersDirectory()
     verifyEngine(bIsInitialized)
 
     return m_ShadersDirectory;
+}
+
+std::filesystem::path CPaths::GetShaderCacheDirectory(ERHIBackend RHIBackend)
+{
+    verifyEngine(bIsInitialized)
+
+    return m_ShaderCacheDirectory / GetRHIBackendDirectoryName(RHIBackend);
 }
 
 const std::filesystem::path& CPaths::GetShaderCacheDirectory()
