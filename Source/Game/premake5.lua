@@ -43,7 +43,8 @@ project "Game"
             '{MKDIR} "%{cfg.targetdir}/D3D12"',
 
             '{COPYFILE} "%{wks.location}/Source/ThirdParty/SDL3/Binaries/Win64/*.dll" "%{cfg.buildtarget.directory}"',
-            '{COPYFILE} "%{wks.location}/Source/ThirdParty/AgilitySDK/Binaries/D3D12Core.dll" "%{cfg.buildtarget.directory}/D3D12"'
+            '{COPYFILE} "%{wks.location}/Source/ThirdParty/AgilitySDK/Binaries/D3D12Core.dll" "%{cfg.buildtarget.directory}/D3D12"',
+            '{COPYFILE} "%{wks.location}/Source/ThirdParty/Slang/Binaries/Win64/*.dll" "%{cfg.buildtarget.directory}"'
         }
 
     filter { "system:windows", "configurations:not Distribution"}

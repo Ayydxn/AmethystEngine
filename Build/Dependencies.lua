@@ -248,4 +248,14 @@ Register("D3D12", {
     }
 })
 
+Register("Slang", {
+    IncludePaths = { ThirdPartyFolder .. "Slang/Include" },
+    Platforms = {
+        Windows = {
+            LibraryPaths = { ThirdPartyFolder .. "Slang/Lib/Win64" },
+            Links = { ThirdPartyFolder .. "Slang/Lib/Win64/slang.lib" },
+        }
+    }
+})
+
 ListDependencies()
