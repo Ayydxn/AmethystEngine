@@ -8,6 +8,8 @@ void CRenderer::Initialize()
 
 void CRenderer::Shutdown()
 {
+    m_GraphicsPipelineManager.Clear();
+
     m_ShaderCompiler.Shutdown();
 }
 

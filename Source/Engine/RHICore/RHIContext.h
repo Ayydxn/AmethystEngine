@@ -19,6 +19,8 @@ public:
     virtual void WaitIdle() = 0;
 
     virtual void OnWindowResized(uint32 NewWidth, uint32 NewHeight) = 0;
+
+    virtual EPixelFormat GetBackBufferFormat() const = 0;
 protected:
     IRHIContext() = default;
 };

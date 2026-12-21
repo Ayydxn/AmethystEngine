@@ -20,6 +20,8 @@ public:
 
     void OnWindowResized(uint32 NewWidth, uint32 NewHeight) override;
 
+    EPixelFormat GetBackBufferFormat() const override;
+
     // Records commands into a one-off command list, submits it on the graphics queue and blocks until the GPU has finished running it.
     // This is for load-time work like buffer uploads. It stalls the CPU, so it isn't something to call every frame.
     bool ImmediateSubmit(const std::function<void(ID3D12GraphicsCommandList7*)>& RecordCommands);

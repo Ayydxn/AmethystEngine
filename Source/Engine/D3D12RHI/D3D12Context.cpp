@@ -1,6 +1,7 @@
 ﻿#include "AmethystPCH.h"
 #include "D3D12Context.h"
 #include "D3D12BarrierUtils.h"
+#include "D3D12Conversions.h"
 #include "D3D12Utils.h"
 
 #include <d3d12.h>
@@ -108,6 +109,11 @@ void CD3D12Context::OnWindowResized(uint32 NewWidth, uint32 NewHeight)
 {
     if (m_SwapChain)
         m_SwapChain->Resize(NewWidth, NewHeight);
+}
+
+EPixelFormat CD3D12Context::GetBackBufferFormat() const
+{
+    return CD3D12Conversions::ConvertDXGIFormat(m_SwapChain->GetFormat());
 }
 
 bool CD3D12Context::ImmediateSubmit(const std::function<void(ID3D12GraphicsCommandList7*)>& RecordCommands)

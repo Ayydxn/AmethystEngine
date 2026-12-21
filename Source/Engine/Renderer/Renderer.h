@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "GraphicsPipelineManager.h"
 #include "Core/CoreDefines.h"
 #include "RHICore/DynamicRHI.h"
 #include "RHICore/RHIContext.h"
@@ -10,7 +11,7 @@ class AMETHYST_API CRenderer
 {
 public:
     explicit CRenderer(ERHIBackend RHIBackend, IRHIContext& RHIContext, IDynamicRHI& DynamicRHI)
-        : m_RHIBackend(RHIBackend), m_RHIContext(RHIContext), m_DynamicRHI(DynamicRHI) {}
+        : m_RHIBackend(RHIBackend), m_RHIContext(RHIContext), m_DynamicRHI(DynamicRHI), m_ShaderCompiler(), m_GraphicsPipelineManager(RHIBackend, RHIContext) {}
 
     CRenderer(const CRenderer&) = delete;
     CRenderer& operator=(const CRenderer&) = delete;
@@ -39,5 +40,6 @@ private:
 
     CShaderCompiler m_ShaderCompiler;
     CShaderLibrary m_ShaderLibrary;
+    CGraphicsPipelineManager m_GraphicsPipelineManager;
 
 };
