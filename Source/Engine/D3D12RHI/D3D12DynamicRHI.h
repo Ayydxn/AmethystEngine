@@ -2,6 +2,7 @@
 
 #include "D3D12CommandBuffer.h"
 #include "D3D12Context.h"
+#include "Renderer/Renderer.h"
 #include "RHICore/DynamicRHI.h"
 
 class CD3D12DynamicRHI final : public IDynamicRHI
@@ -20,6 +21,7 @@ public:
     void DrawIndexed(uint32 IndexCount, uint32 InstanceCount) override;
 
     ICommandBuffer& GetCurrentCommandBuffer() override { return m_CommandBuffer; }
+    uint32 GetFramesInFlight() const override { return m_D3D12Context.GetConfig().FramesInFlight; }
 private:
     CD3D12Context& m_D3D12Context;
     CD3D12SwapChain& m_SwapChain;

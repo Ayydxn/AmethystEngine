@@ -7,7 +7,7 @@ bool CEngineContext::Initialize(ERHIBackend RHIBackend, const FNativeWindowHandl
     m_InputSystem.Initialize(m_EventBroadcaster);
 
     m_RHIContext = CreateRHIContext(RHIBackend);
-    if (!m_RHIContext->Initialize(NativeWindowHandle, InitialWindowWidth, InitialWindowHeight, bRequestVSync))
+    if (!m_RHIContext->Initialize(m_RHIConfig, NativeWindowHandle, InitialWindowWidth, InitialWindowHeight, bRequestVSync))
         return false;
 
     m_DynamicRHI = CreateDynamicRHI(RHIBackend, *m_RHIContext);

@@ -23,6 +23,7 @@ public:
     virtual void DrawIndexed(uint32 IndexCount, uint32 InstanceCount = 1) = 0;
 
     virtual ICommandBuffer& GetCurrentCommandBuffer() = 0;
+    virtual uint32 GetFramesInFlight() const = 0;
 protected:
     IDynamicRHI() = default;
 };

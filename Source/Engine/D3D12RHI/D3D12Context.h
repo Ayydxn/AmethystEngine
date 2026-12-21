@@ -13,7 +13,8 @@
 class CD3D12Context final : public IRHIContext
 {
 public:
-    bool Initialize(const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight, bool bRequestVSync) override;
+    bool Initialize(const FRHIConfig& RHIConfig, const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight,
+        bool bRequestVSync) override;
     void Destroy() override;
 
     void WaitIdle() override;
@@ -31,6 +32,7 @@ public:
     // The buffer has to be in that access before and gets left in it afterward, which is what lets this work both for the first upload and for later ones.
     bool UploadBufferData(FAllocatedD3D12Buffer& DestinationBuffer, const void* Data, uint64 SizeInBytes, D3D12_BARRIER_ACCESS RestingAccess);
 
+    const FRHIConfig& GetConfig() const { return m_RHIConfig; }
     IDXGIFactory6* GetDXGIFactory() const { return m_DXGIFactory.Get(); }
     ID3D12DescriptorHeap* GetResourceDescriptorHeap() const { return m_ResourceDescriptorHeap.Get(); }
     ID3D12DescriptorHeap* GetSamplerDescriptorHeap() const { return m_SamplerDescriptorHeap.Get(); }
@@ -40,9 +42,6 @@ public:
     CD3D12SwapChain& GetSwapChain() const { return *m_SwapChain; }
     CD3D12CommandContext& GetCommandContext() const { return *m_CommandContext; }
     bool IsTearingSupported() const { return bIsTearingSupported; }
-public:
-    // TODO: (Ayydxn) Once game settings exist, read this from there instead of hardcoding it.
-    static constexpr uint32 DefaultFramesInFlight = 3;
 private:
     void EnableDebugLayer();
     void ReportLiveObjects();
@@ -70,6 +69,8 @@ private:
     std::unique_ptr<CD3D12RootSignature> m_RootSignature;
     std::unique_ptr<CD3D12SwapChain> m_SwapChain;
     std::unique_ptr<CD3D12CommandContext> m_CommandContext;
+
+    FRHIConfig m_RHIConfig;
 
     bool bIsTearingSupported = false;
     uint32 m_FrameIndex = 0;

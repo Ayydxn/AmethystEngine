@@ -69,7 +69,7 @@ bool CD3D12DynamicRHI::EndFrame()
 
     const bool bSwapChainPresentationResult = m_SwapChain.Present();
 
-    m_FrameIndex = (m_FrameIndex + 1) % CD3D12Context::DefaultFramesInFlight;
+    m_FrameIndex = (m_FrameIndex + 1) % m_D3D12Context.GetConfig().FramesInFlight;
 
     return bSwapChainPresentationResult;
 }

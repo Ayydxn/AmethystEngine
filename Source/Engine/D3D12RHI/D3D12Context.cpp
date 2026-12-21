@@ -3,6 +3,7 @@
 #include "D3D12BarrierUtils.h"
 #include "D3D12Conversions.h"
 #include "D3D12Utils.h"
+#include "Config/RHIConfig.h"
 
 #include <d3d12.h>
 
@@ -10,8 +11,11 @@
     #include <dxgidebug.h>
 #endif
 
-bool CD3D12Context::Initialize(const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight, bool bRequestVSync)
+bool CD3D12Context::Initialize(const FRHIConfig& RHIConfig, const FNativeWindowHandle& NativeWindowHandle, uint32 InitialWindowWidth, uint32 InitialWindowHeight,
+    bool bRequestVSync)
 {
+    m_RHIConfig = RHIConfig;
+
     if (bEnableValidationLayers)
         EnableDebugLayer();
 
@@ -53,15 +57,19 @@ bool CD3D12Context::Initialize(const FNativeWindowHandle& NativeWindowHandle, ui
     if (!D3D12_CHECK(m_Device->GetHandle()->CreateDescriptorHeap(&HeapDescription, IID_PPV_ARGS(&m_SamplerDescriptorHeap))))
         return false;
 
+    constexpr uint32 MinimumBackBufferCount = 2;
+    constexpr uint32 MaximumBackBufferCount = 16;
+
     m_SwapChain = std::make_unique<CD3D12SwapChain>();
     if (!m_SwapChain->Initialize(m_DXGIFactory.Get(), m_Device->GetHandle(), m_Device->GetGraphicsQueue(), static_cast<HWND>(NativeWindowHandle.Win32.Hwnd),
-        InitialWindowWidth, InitialWindowHeight, DefaultFramesInFlight, bRequestVSync, bIsTearingSupported))
+        InitialWindowWidth, InitialWindowHeight, std::clamp(RHIConfig.FramesInFlight, MinimumBackBufferCount, MaximumBackBufferCount),
+        bRequestVSync, bIsTearingSupported))
     {
         return false;
     }
 
     m_CommandContext = std::make_unique<CD3D12CommandContext>();
-    if (!m_CommandContext->Initialize(m_Device->GetHandle(), m_Device->GetGraphicsQueue(), DefaultFramesInFlight))
+    if (!m_CommandContext->Initialize(m_Device->GetHandle(), m_Device->GetGraphicsQueue(), RHIConfig.FramesInFlight))
         return false;
 
     if (!D3D12_CHECK(m_Device->GetHandle()->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&m_ImmediateCommandAllocator))))

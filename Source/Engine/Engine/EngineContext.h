@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FramePacer.h"
+#include "Config/RHIConfig.h"
 #include "Core/CoreDefines.h"
 #include "Events/EventBroadcaster.h"
 #include "Input/InputSystem.h"
@@ -33,6 +34,7 @@ private:
 
     CEventBroadcaster m_EventBroadcaster;
     CInputSystem m_InputSystem;
+    FRHIConfig m_RHIConfig; // TODO: (Ayydxn) Move out of here. Setup in CAmethystEngineLoop::PreInitialize and pass the final struct to this class.
     FFrameStats m_FrameStats;
 
     friend class CAmethystEngineLoop;
