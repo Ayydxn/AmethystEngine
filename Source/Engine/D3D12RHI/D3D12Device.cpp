@@ -210,6 +210,11 @@ namespace
     #ifndef AMETHYST_BUILD_DISTRIBUTION
         void CALLBACK D3D12DebugMessageCallback(D3D12_MESSAGE_CATEGORY Category, D3D12_MESSAGE_SEVERITY Severity, D3D12_MESSAGE_ID MessageID, LPCSTR Description, void*)
         {
+            // Destroy() asks for the live object report through the device itself, so the device is always listed in it.
+            // That's not a leak. Anything that actually leaked gets its own message.
+            if (MessageID == D3D12_MESSAGE_ID_LIVE_DEVICE)
+                return;
+
             const char* Tag = "D3D12 Validation";
             switch (Category)
             {

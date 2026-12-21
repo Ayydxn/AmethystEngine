@@ -11,7 +11,7 @@ void CRenderer::Initialize()
     m_GraphicsPipelineManager.GetOrCreate("Triangle", {
         .Shader = m_ShaderLibrary.GetShader("Triangle"),
         .VertexBufferLayout = {
-            { "Position", EShaderDataType::Float2 },
+            { "Position", EShaderDataType::Float3 },
             { "Color", EShaderDataType::Float3 }
         },
         .DepthStencilState = {

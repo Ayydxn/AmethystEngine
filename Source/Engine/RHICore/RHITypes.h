@@ -20,6 +20,15 @@ enum class ERHIFrameStatus : uint8
     Error
 };
 
+enum class ESwapChainEvent : uint8
+{
+    // The swapchain was created. This typically should only happen once in the game's lifecycle.
+    Created,
+
+    // The swapchain was recreated. This could happen for a multitude reasons such as the window being resized.
+    Recreated
+};
+
 enum class EPixelFormat : uint8
 {
     Unknown,
@@ -98,3 +107,13 @@ enum class EBlendOperation : uint8
     Min,
     Max
 };
+
+inline std::string_view GetSwapChainEventString(ESwapChainEvent SwapChainEvent)
+{
+    switch (SwapChainEvent)
+    {
+        case ESwapChainEvent::Created: return "Created";
+        case ESwapChainEvent::Recreated: return "Recreated";
+        default: return "Unknown";
+    }
+}

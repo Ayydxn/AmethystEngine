@@ -2,6 +2,22 @@
 #include "D3D12SwapChain.h"
 #include "D3D12Utils.h"
 
+namespace
+{
+    // Only covers the formats a flip model swap chain can be created with.
+    std::string_view GetSwapChainFormatName(const DXGI_FORMAT Format)
+    {
+        switch (Format)
+        {
+            case DXGI_FORMAT_R8G8B8A8_UNORM:     return "R8G8B8A8_UNORM";
+            case DXGI_FORMAT_B8G8R8A8_UNORM:     return "B8G8R8A8_UNORM";
+            case DXGI_FORMAT_R10G10B10A2_UNORM:  return "R10G10B10A2_UNORM";
+            case DXGI_FORMAT_R16G16B16A16_FLOAT: return "R16G16B16A16_FLOAT";
+            default:                             return "Unknown";
+        }
+    }
+}
+
 bool CD3D12SwapChain::Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Device, CD3D12Queue& PresentQueue, HWND WindowHandle, uint32 Width, uint32 Height,
     uint32 BufferCount, bool bRequestVSync, bool bIsTearingSupported)
 {
@@ -43,7 +59,12 @@ bool CD3D12SwapChain::Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Devic
     if (!CreateRenderTargetViewHeap())
         return false;
 
-    return CreateBackBuffers();
+    if (!CreateBackBuffers())
+        return false;
+
+    LogSwapChainDetails(ESwapChainEvent::Created);
+
+    return true;
 }
 
 void CD3D12SwapChain::Destroy()
@@ -97,7 +118,12 @@ bool CD3D12SwapChain::ApplyPendingResize()
     m_Width = m_PendingWidth;
     m_Height = m_PendingHeight;
 
-    return CreateBackBuffers();
+    if (!CreateBackBuffers())
+        return false;
+
+    LogSwapChainDetails(ESwapChainEvent::Recreated);
+
+    return true;
 }
 
 bool CD3D12SwapChain::Present() const
@@ -173,6 +199,22 @@ bool CD3D12SwapChain::CreateBackBuffers()
 void CD3D12SwapChain::ReleaseBackBuffers()
 {
     m_BackBuffers.clear();
+}
+
+void CD3D12SwapChain::LogSwapChainDetails(ESwapChainEvent SwapChainEvent) const
+{
+    DXGI_SWAP_CHAIN_DESC1 SwapChainDescription = {};
+    if (!D3D12_CHECK(m_SwapChain->GetDesc1(&SwapChainDescription)))
+        return;
+
+    const std::string_view PresentMode = bIsVSyncEnabled ? "VSync" : (bTearingSupported ? "Immediate (tearing allowed)" : "Immediate (no tearing)");
+
+    ENGINE_LOG_DEBUG_TAG("D3D12RHI", "{} D3D12 swap chain with the following details:", GetSwapChainEventString(SwapChainEvent));
+    ENGINE_LOG_DEBUG_TAG("D3D12RHI", " - Image Format: {}", GetSwapChainFormatName(SwapChainDescription.Format));
+    ENGINE_LOG_DEBUG_TAG("D3D12RHI", " - Color Space: RGB_FULL_G22_NONE_P709 (sRGB)"); // We never call SetColorSpace1(), so this is DXGI's default for 8-bit formats.
+    ENGINE_LOG_DEBUG_TAG("D3D12RHI", " - Present Mode: {}", PresentMode);
+    ENGINE_LOG_DEBUG_TAG("D3D12RHI", " - Extent: {}x{}", SwapChainDescription.Width, SwapChainDescription.Height);
+    ENGINE_LOG_DEBUG_TAG("D3D12RHI", " - Image Count: {}", SwapChainDescription.BufferCount);
 }
 
 UINT CD3D12SwapChain::GetSwapChainFlags() const

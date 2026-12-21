@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "D3D12Queue.h"
+#include "RHICore/RHITypes.h"
 
 #include <d3d12.h>
 #include <dxgi1_6.h>
@@ -45,6 +46,7 @@ private:
     bool CreateRenderTargetViewHeap();
     bool CreateBackBuffers();
     void ReleaseBackBuffers();
+    void LogSwapChainDetails(ESwapChainEvent SwapChainEvent) const;
 
     UINT GetSwapChainFlags() const;
 private:
