@@ -1,9 +1,12 @@
 ﻿#include "AmethystPCH.h"
 #include "D3D12DynamicRHI.h"
 #include "D3D12BarrierUtils.h"
+#include "D3D12GraphicsPipeline.h"
+#include "D3D12IndexBuffer.h"
+#include "D3D12VertexBuffer.h"
 
 CD3D12DynamicRHI::CD3D12DynamicRHI(CD3D12Context& D3D12Context)
-    : m_D3D12Context(D3D12Context), m_SwapChain(D3D12Context.GetSwapChain()), m_CommandContext(D3D12Context.GetCommandContext()) {}
+    : m_D3D12Context(D3D12Context), m_SwapChain(D3D12Context.GetSwapChain()), m_CommandContext(D3D12Context.GetCommandContext()), m_CommandBuffer(m_CommandContext) {}
 
 ERHIFrameStatus CD3D12DynamicRHI::BeginFrame()
 {
@@ -23,9 +26,34 @@ ERHIFrameStatus CD3D12DynamicRHI::BeginFrame()
         D3D12_BARRIER_SYNC_RENDER_TARGET, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_ACCESS_RENDER_TARGET,
         D3D12_BARRIER_LAYOUT_PRESENT, D3D12_BARRIER_LAYOUT_RENDER_TARGET);
 
-    // Temporary: this clear moves into the renderer once there's something to draw.
+    ID3D12DescriptorHeap* DescriptorHeaps[] = { m_D3D12Context.GetResourceDescriptorHeap(), m_D3D12Context.GetSamplerDescriptorHeap() };
+    CommandList->SetDescriptorHeaps(2, DescriptorHeaps);
+    CommandList->SetGraphicsRootSignature(m_D3D12Context.GetRootSignature());
+
+    const D3D12_CPU_DESCRIPTOR_HANDLE RenderTargetView = m_SwapChain.GetCurrentRenderTargetView();
+    CommandList->OMSetRenderTargets(1, &RenderTargetView, false, nullptr);
+
     constexpr float ClearColor[4] = { 0.25f, 0.25f, 0.25f, 1.0f };
     CommandList->ClearRenderTargetView(m_SwapChain.GetCurrentRenderTargetView(), ClearColor, 0, nullptr);
+
+    const D3D12_VIEWPORT Viewport = {
+        .TopLeftX = 0.0f,
+        .TopLeftY = 0.0f,
+        .Width = static_cast<float>(m_SwapChain.GetWidth()),
+        .Height = static_cast<float>(m_SwapChain.GetHeight()),
+        .MinDepth = 0.0f,
+        .MaxDepth = 1.0f
+    };
+
+    const D3D12_RECT ScissorRect = {
+        .left = 0,
+        .top = 0,
+        .right = static_cast<long>(m_SwapChain.GetWidth()),
+        .bottom = static_cast<long>(m_SwapChain.GetHeight())
+    };
+
+    CommandList->RSSetViewports(1, &Viewport);
+    CommandList->RSSetScissorRects(1, &ScissorRect);
 
     return ERHIFrameStatus::Ready;
 }
@@ -44,4 +72,47 @@ bool CD3D12DynamicRHI::EndFrame()
     m_FrameIndex = (m_FrameIndex + 1) % CD3D12Context::DefaultFramesInFlight;
 
     return bSwapChainPresentationResult;
+}
+
+void CD3D12DynamicRHI::BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline)
+{
+    const auto& D3D12Pipeline = dynamic_cast<const CD3D12GraphicsPipeline&>(GraphicsPipeline);
+    const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
+
+    GraphicsCommandList->SetPipelineState(D3D12Pipeline.GetPipelineState());
+    GraphicsCommandList->IASetPrimitiveTopology(D3D12Pipeline.GetPrimitiveTopology());
+}
+
+void CD3D12DynamicRHI::BindVertexBuffer(const IVertexBuffer& VertexBuffer)
+{
+    const D3D12_VERTEX_BUFFER_VIEW VertexBufferView = dynamic_cast<const CD3D12VertexBuffer&>(VertexBuffer).GetView();
+    const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
+
+    GraphicsCommandList->IASetVertexBuffers(0, 1, &VertexBufferView);
+}
+
+void CD3D12DynamicRHI::BindIndexBuffer(const IIndexBuffer& IndexBuffer)
+{
+    const D3D12_INDEX_BUFFER_VIEW IndexBufferView = dynamic_cast<const CD3D12IndexBuffer&>(IndexBuffer).GetView();
+    const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
+
+    GraphicsCommandList->IASetIndexBuffer(&IndexBufferView);
+}
+
+void CD3D12DynamicRHI::SetConstants(const void* Data, uint32 SizeInBytes)
+{
+    verifyEnginef(SizeInBytes % 4 == 0 && SizeInBytes <= CD3D12RootSignature::RootConstantDWordCount * 4,
+        "Constants must be a multiple of 4 bytes and no larger than the root constant block!")
+
+    const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
+
+    GraphicsCommandList->SetGraphicsRoot32BitConstants(CD3D12RootSignature::RootConstantsParameterIndex, SizeInBytes / 4, Data,
+        0);
+}
+
+void CD3D12DynamicRHI::DrawIndexed(uint32 IndexCount, uint32 InstanceCount)
+{
+    const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
+
+    GraphicsCommandList->DrawIndexedInstanced(IndexCount, InstanceCount, 0, 0, 0);
 }

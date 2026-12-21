@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "D3D12CommandBuffer.h"
 #include "D3D12Context.h"
 #include "RHICore/DynamicRHI.h"
 
@@ -11,10 +12,19 @@ public:
 
     ERHIFrameStatus BeginFrame() override;
     bool EndFrame() override;
+
+    void BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline) override;
+    void BindVertexBuffer(const IVertexBuffer& VertexBuffer) override;
+    void BindIndexBuffer(const IIndexBuffer& IndexBuffer) override;
+    void SetConstants(const void* Data, uint32 SizeInBytes) override;
+    void DrawIndexed(uint32 IndexCount, uint32 InstanceCount) override;
+
+    ICommandBuffer& GetCurrentCommandBuffer() override { return m_CommandBuffer; }
 private:
     CD3D12Context& m_D3D12Context;
     CD3D12SwapChain& m_SwapChain;
     CD3D12CommandContext& m_CommandContext;
+    CD3D12CommandBuffer m_CommandBuffer;
 
     uint32 m_FrameIndex = 0;
 };

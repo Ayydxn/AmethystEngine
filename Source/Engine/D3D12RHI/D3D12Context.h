@@ -32,6 +32,8 @@ public:
     bool UploadBufferData(FAllocatedD3D12Buffer& DestinationBuffer, const void* Data, uint64 SizeInBytes, D3D12_BARRIER_ACCESS RestingAccess);
 
     IDXGIFactory6* GetDXGIFactory() const { return m_DXGIFactory.Get(); }
+    ID3D12DescriptorHeap* GetResourceDescriptorHeap() const { return m_ResourceDescriptorHeap.Get(); }
+    ID3D12DescriptorHeap* GetSamplerDescriptorHeap() const { return m_SamplerDescriptorHeap.Get(); }
     CD3D12Device& GetDevice() const { return *m_Device; }
     CD3D12MemoryAllocator& GetMemoryAllocator() const { return *m_MemoryAllocator; }
     ID3D12RootSignature* GetRootSignature() const { return m_RootSignature->GetHandle(); }
@@ -56,6 +58,8 @@ private:
     static constexpr bool bEnableGPUBasedValidation = false;
 
     Microsoft::WRL::ComPtr<IDXGIFactory6> m_DXGIFactory;
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_ResourceDescriptorHeap;
+    Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_SamplerDescriptorHeap;
 
     // Used by ImmediateSubmit(). Safe to reuse every call since each call waits for the GPU to finish with them.
     Microsoft::WRL::ComPtr<ID3D12CommandAllocator> m_ImmediateCommandAllocator;

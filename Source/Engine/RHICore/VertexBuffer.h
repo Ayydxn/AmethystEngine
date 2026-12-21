@@ -184,4 +184,5 @@ protected:
     FVertexBufferLayout m_Layout;
 };
 
-std::shared_ptr<IVertexBuffer> CreateVertexBuffer(ERHIBackend RHIBackend, IRHIContext& RHIContext, const FVertexBufferDescription& Description);
+// TODO: (Ayydxn) Remove export macro. Only for test triangle.
+AMETHYST_API std::shared_ptr<IVertexBuffer> CreateVertexBuffer(ERHIBackend RHIBackend, IRHIContext& RHIContext, const FVertexBufferDescription& Description);

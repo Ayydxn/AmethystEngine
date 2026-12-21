@@ -9,4 +9,8 @@ public:
         : CAmethystGame(EngineContext) {}
 
     bool Initialize() override;
+    void Render() override;
+private:
+    std::shared_ptr<IVertexBuffer> m_VertexBuffer;
+    std::shared_ptr<IIndexBuffer> m_IndexBuffer;
 };

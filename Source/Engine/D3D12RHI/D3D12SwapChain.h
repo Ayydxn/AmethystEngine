@@ -29,7 +29,7 @@ public:
     bool ApplyPendingResize();
 
     // False while the window is minimized.
-    bool IsRenderable() const { return m_bIsRenderable; }
+    bool IsRenderable() const { return bIsRenderable; }
 
     // Returns false if presenting failed (for example, because the device was removed).
     bool Present() const;
@@ -66,7 +66,7 @@ private:
     uint32 m_PendingHeight = 0;
 
     bool bIsResizePending = false;
-    bool m_bIsRenderable = true;
+    bool bIsRenderable = true;
     bool bIsVSyncEnabled = true;
     bool bTearingSupported = false;
 };

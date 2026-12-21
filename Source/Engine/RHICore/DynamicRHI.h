@@ -1,5 +1,8 @@
 ﻿#pragma once
 
+#include "CommandBuffer.h"
+#include "GraphicsPipeline.h"
+#include "IndexBuffer.h"
 #include "RHIContext.h"
 
 class IDynamicRHI
@@ -12,6 +15,14 @@ public:
 
     virtual ERHIFrameStatus BeginFrame() = 0;
     virtual bool EndFrame() = 0;
+
+    virtual void BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline) = 0;
+    virtual void BindVertexBuffer(const IVertexBuffer& VertexBuffer) = 0;
+    virtual void BindIndexBuffer(const IIndexBuffer& IndexBuffer) = 0;
+    virtual void SetConstants(const void* Data, uint32 SizeInBytes) = 0;
+    virtual void DrawIndexed(uint32 IndexCount, uint32 InstanceCount = 1) = 0;
+
+    virtual ICommandBuffer& GetCurrentCommandBuffer() = 0;
 protected:
     IDynamicRHI() = default;
 };

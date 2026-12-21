@@ -1,9 +1,26 @@
 ﻿#include "AmethystPCH.h"
 #include "Renderer.h"
+#include "Misc/Paths.h"
 
 void CRenderer::Initialize()
 {
     m_ShaderCompiler.Initialize(m_RHIBackend);
+
+    LoadShader(CPaths::GetShadersDirectory() / "Triangle");
+
+    m_GraphicsPipelineManager.GetOrCreate("Triangle", {
+        .Shader = m_ShaderLibrary.GetShader("Triangle"),
+        .VertexBufferLayout = {
+            { "Position", EShaderDataType::Float2 },
+            { "Color", EShaderDataType::Float3 }
+        },
+        .DepthStencilState = {
+            .bEnableDepthTesting = false,
+            .bEnableDepthWriting = false
+        },
+        .ColorFormat = m_RHIContext.GetBackBufferFormat(),
+        .DebugName = "Triangle"
+    });
 }
 
 void CRenderer::Shutdown()
@@ -21,6 +38,31 @@ ERHIFrameStatus CRenderer::BeginFrame() const
 bool CRenderer::EndFrame() const
 {
     return m_DynamicRHI.EndFrame();
+}
+
+void CRenderer::BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline) const
+{
+    m_DynamicRHI.BindGraphicsPipeline(GraphicsPipeline);
+}
+
+void CRenderer::BindVertexBuffer(const IVertexBuffer& VertexBuffer) const
+{
+    m_DynamicRHI.BindVertexBuffer(VertexBuffer);
+}
+
+void CRenderer::BindIndexBuffer(const IIndexBuffer& IndexBuffer) const
+{
+    m_DynamicRHI.BindIndexBuffer(IndexBuffer);
+}
+
+void CRenderer::SetConstants(const void* Data, uint32 SizeInBytes) const
+{
+    m_DynamicRHI.SetConstants(Data, SizeInBytes);
+}
+
+void CRenderer::DrawIndexed(uint32 IndexCount, uint32 InstanceCount) const
+{
+    m_DynamicRHI.DrawIndexed(IndexCount, InstanceCount);
 }
 
 void CRenderer::AddShader(const std::shared_ptr<IShader>& Shader)

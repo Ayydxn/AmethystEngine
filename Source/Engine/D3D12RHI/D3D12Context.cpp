@@ -39,10 +39,26 @@ bool CD3D12Context::Initialize(const FNativeWindowHandle& NativeWindowHandle, ui
     if (!m_RootSignature->Initialize(m_Device->GetHandle()))
         return false;
 
+    D3D12_DESCRIPTOR_HEAP_DESC HeapDescription = {};
+    HeapDescription.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+    HeapDescription.NumDescriptors = 1024;
+    HeapDescription.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
+
+    if (!D3D12_CHECK(m_Device->GetHandle()->CreateDescriptorHeap(&HeapDescription, IID_PPV_ARGS(&m_ResourceDescriptorHeap))))
+        return false;
+
+    HeapDescription.Type = D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER;
+    HeapDescription.NumDescriptors = 16;
+
+    if (!D3D12_CHECK(m_Device->GetHandle()->CreateDescriptorHeap(&HeapDescription, IID_PPV_ARGS(&m_SamplerDescriptorHeap))))
+        return false;
+
     m_SwapChain = std::make_unique<CD3D12SwapChain>();
     if (!m_SwapChain->Initialize(m_DXGIFactory.Get(), m_Device->GetHandle(), m_Device->GetGraphicsQueue(), static_cast<HWND>(NativeWindowHandle.Win32.Hwnd),
         InitialWindowWidth, InitialWindowHeight, DefaultFramesInFlight, bRequestVSync, bIsTearingSupported))
+    {
         return false;
+    }
 
     m_CommandContext = std::make_unique<CD3D12CommandContext>();
     if (!m_CommandContext->Initialize(m_Device->GetHandle(), m_Device->GetGraphicsQueue(), DefaultFramesInFlight))
@@ -64,6 +80,8 @@ void CD3D12Context::Destroy()
 {
     WaitIdle();
 
+    m_ResourceDescriptorHeap.Reset();
+    m_SamplerDescriptorHeap.Reset();
     m_ImmediateCommandList.Reset();
     m_ImmediateCommandAllocator.Reset();
 

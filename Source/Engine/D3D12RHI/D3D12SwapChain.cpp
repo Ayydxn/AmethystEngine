@@ -77,11 +77,11 @@ bool CD3D12SwapChain::ApplyPendingResize()
 
     if (m_PendingWidth == 0 || m_PendingHeight == 0)
     {
-        m_bIsRenderable = false;
+        bIsRenderable = false;
         return true;
     }
 
-    m_bIsRenderable = true;
+    bIsRenderable = true;
 
     // Restored from minimized at the same size, or a resize event that didn't actually change anything.
     if (m_PendingWidth == m_Width && m_PendingHeight == m_Height)

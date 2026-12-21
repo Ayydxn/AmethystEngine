@@ -22,15 +22,23 @@ public:
     ERHIFrameStatus BeginFrame() const;
     bool EndFrame() const;
 
+    void BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline) const;
+    void BindVertexBuffer(const IVertexBuffer& VertexBuffer) const;
+    void BindIndexBuffer(const IIndexBuffer& IndexBuffer) const;
+    void SetConstants(const void* Data, uint32 SizeInBytes) const;
+    void DrawIndexed(uint32 IndexCount, uint32 InstanceCount = 1) const;
+
     void AddShader(const std::shared_ptr<IShader>& Shader);
 
     void LoadShader(const std::filesystem::path& Filepath);
     void LoadShader(const std::string& Name, const std::filesystem::path& Filepath);
 
-    const std::shared_ptr<IShader>& GetShader(const std::string& Name) const { return m_ShaderLibrary.GetShader(Name); }
-
     ERHIBackend GetRHIBackend() const { return m_RHIBackend; }
     IRHIContext& GetRHIContext() const { return m_RHIContext; }
+
+    const std::shared_ptr<IGraphicsPipeline>& GetGraphicsPipeline(const std::string& Name) const { return m_GraphicsPipelineManager.GetGraphicsPipeline(Name); }
+
+    ICommandBuffer& GetCurrentCommandBuffer() const { return m_DynamicRHI.GetCurrentCommandBuffer(); }
 private:
     FShaderLoadContext MakeShaderLoadContext();
 private:
