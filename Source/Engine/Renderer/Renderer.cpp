@@ -36,7 +36,7 @@ void CRenderer::LoadShader(const std::string& Name, const std::filesystem::path&
     m_ShaderLibrary.Load(MakeShaderLoadContext(), Name, Filepath);
 }
 
-const FShaderLoadContext& CRenderer::MakeShaderLoadContext()
+FShaderLoadContext CRenderer::MakeShaderLoadContext()
 {
     return
     {

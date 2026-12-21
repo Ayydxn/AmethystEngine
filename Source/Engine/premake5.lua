@@ -6,12 +6,14 @@ project "Engine"
     pchsource "%{SourceDir}/Engine/AmethystPCH.cpp"
     pchheader "AmethystPCH.h"
 
-    IncludeDependencies({ "spdlog", "SDL3", "D3D12", "Slang" })
+    IncludeDependencies({ "spdlog", "SDL3", "D3D12", "Slang", "D3D12 Memory Allocator" })
 
     files
     {
         "%{SourceDir}/Engine/**.cpp",
-        "%{SourceDir}/Engine/**.h"
+        "%{SourceDir}/Engine/**.h",
+
+        "%{ThirdPartyDir}/D3D12MA/**.cpp"
     }
 
     includedirs
@@ -34,4 +36,10 @@ project "Engine"
     -- So, of course given that, we don't compile those files here.
     filter "files:Launch/**.cpp"
         buildaction "None"
+
+    -- Hide any file dependency source files that we compile are part of the engine or else it makes the solution explorer look weird.
+    -- We also disable PCHs on them so that we don't need to modify them to include our PCH file.
+    filter "files:../ThirdParty/**.cpp"
+        enablepch "Off"
+        visible "false"
     filter {}

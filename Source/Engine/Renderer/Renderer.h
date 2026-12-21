@@ -31,7 +31,7 @@ public:
     ERHIBackend GetRHIBackend() const { return m_RHIBackend; }
     IRHIContext& GetRHIContext() const { return m_RHIContext; }
 private:
-    const FShaderLoadContext& MakeShaderLoadContext();
+    FShaderLoadContext MakeShaderLoadContext();
 private:
     ERHIBackend m_RHIBackend;
     IRHIContext& m_RHIContext;

@@ -1,5 +1,6 @@
 ﻿#include "AmethystPCH.h"
 #include "D3D12Context.h"
+#include "D3D12BarrierUtils.h"
 #include "D3D12Utils.h"
 
 #include <d3d12.h>
@@ -29,6 +30,10 @@ bool CD3D12Context::Initialize(const FNativeWindowHandle& NativeWindowHandle, ui
     if (!m_Device->Initialize(m_DXGIFactory.Get(), bEnableValidationLayers))
         return false;
 
+    m_MemoryAllocator = std::make_unique<CD3D12MemoryAllocator>();
+    if (!m_MemoryAllocator->Initialize(m_Device->GetHandle(), m_Device->GetAdapter()))
+        return false;
+
     m_RootSignature = std::make_unique<CD3D12RootSignature>();
     if (!m_RootSignature->Initialize(m_Device->GetHandle()))
         return false;
@@ -42,6 +47,15 @@ bool CD3D12Context::Initialize(const FNativeWindowHandle& NativeWindowHandle, ui
     if (!m_CommandContext->Initialize(m_Device->GetHandle(), m_Device->GetGraphicsQueue(), DefaultFramesInFlight))
         return false;
 
+    if (!D3D12_CHECK(m_Device->GetHandle()->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&m_ImmediateCommandAllocator))))
+        return false;
+
+    if (!D3D12_CHECK(m_Device->GetHandle()->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_ImmediateCommandList))))
+        return false;
+
+    m_ImmediateCommandAllocator->SetName(L"Immediate Command Allocator");
+    m_ImmediateCommandList->SetName(L"Immediate Command List");
+
     return true;
 }
 
@@ -49,10 +63,25 @@ void CD3D12Context::Destroy()
 {
     WaitIdle();
 
+    m_ImmediateCommandList.Reset();
+    m_ImmediateCommandAllocator.Reset();
+
+    if (m_MemoryAllocator)
+    {
+        m_MemoryAllocator->Shutdown();
+        m_MemoryAllocator.reset();
+    }
+
     if (m_RootSignature)
     {
         m_RootSignature->Destroy();
         m_RootSignature.reset();
+    }
+
+    if (m_SwapChain)
+    {
+        m_SwapChain->Destroy();
+        m_SwapChain.reset();
     }
 
     if (m_Device)
@@ -79,6 +108,70 @@ void CD3D12Context::OnWindowResized(uint32 NewWidth, uint32 NewHeight)
 {
     if (m_SwapChain)
         m_SwapChain->Resize(NewWidth, NewHeight);
+}
+
+bool CD3D12Context::ImmediateSubmit(const std::function<void(ID3D12GraphicsCommandList7*)>& RecordCommands)
+{
+    // The previous call waited for the GPU to finish, so the allocator and the list are free to reuse.
+    if (!D3D12_CHECK(m_ImmediateCommandAllocator->Reset()))
+        return false;
+
+    if (!D3D12_CHECK(m_ImmediateCommandList->Reset(m_ImmediateCommandAllocator.Get(), nullptr)))
+        return false;
+
+    RecordCommands(m_ImmediateCommandList.Get());
+
+    if (!D3D12_CHECK(m_ImmediateCommandList->Close()))
+        return false;
+
+    CD3D12Queue& GraphicsQueue = m_Device->GetGraphicsQueue();
+
+    ID3D12CommandList* CommandLists[] = { m_ImmediateCommandList.Get() };
+    GraphicsQueue.ExecuteCommandLists(1, CommandLists);
+
+    // The fence is shared with the frame submissions, so this also waits for any frames still in flight that were submitted before this.
+    GraphicsQueue.WaitForFenceValue(GraphicsQueue.Signal());
+
+    return true;
+}
+
+bool CD3D12Context::UploadBufferData(FAllocatedD3D12Buffer& DestinationBuffer, const void* Data, uint64 SizeInBytes, D3D12_BARRIER_ACCESS RestingAccess)
+{
+    if (SizeInBytes == 0)
+        return true;
+
+    FD3D12BufferAllocationInfo StagingBufferAllocationInfo = {};
+    StagingBufferAllocationInfo.SizeInBytes = SizeInBytes;
+    StagingBufferAllocationInfo.HeapType = D3D12_HEAP_TYPE_UPLOAD;
+    StagingBufferAllocationInfo.bIsMappedPersistently = true;
+    StagingBufferAllocationInfo.DebugName = "Staging Buffer";
+
+    FAllocatedD3D12Buffer StagingBuffer = m_MemoryAllocator->AllocateBuffer(StagingBufferAllocationInfo);
+    if (!StagingBuffer.Resource)
+        return false;
+
+    memcpy(StagingBuffer.MappedData, Data, SizeInBytes);
+
+    const bool bDidUploadSucceed = ImmediateSubmit([&](ID3D12GraphicsCommandList7* GraphicsCommandList)
+    {
+        // Out of wherever the buffer was last left (COMMON on the first upload, the resting access after that), so the copy can write to it
+        CD3D12BarrierUtils::TransitionBuffer(GraphicsCommandList, DestinationBuffer.Resource, DestinationBuffer.BarrierSync,
+            D3D12_BARRIER_SYNC_COPY, DestinationBuffer.BarrierAccess, D3D12_BARRIER_ACCESS_COPY_DEST);
+
+        GraphicsCommandList->CopyBufferRegion(DestinationBuffer.Resource, 0, StagingBuffer.Resource, 0, SizeInBytes);
+
+        // and into the resting access, so later draws can read what we just wrote.
+        CD3D12BarrierUtils::TransitionBuffer(GraphicsCommandList, DestinationBuffer.Resource, D3D12_BARRIER_SYNC_COPY, D3D12_BARRIER_SYNC_DRAW,
+            D3D12_BARRIER_ACCESS_COPY_DEST, RestingAccess);
+    });
+
+    DestinationBuffer.BarrierSync = D3D12_BARRIER_SYNC_DRAW;
+    DestinationBuffer.BarrierAccess = RestingAccess;
+
+    // ImmediateSubmit() only returns after the GPU is done with the copy (or never ran it at all), so the staging buffer is safe to free either way.
+    m_MemoryAllocator->DestroyBuffer(StagingBuffer);
+
+    return bDidUploadSucceed;
 }
 
 void CD3D12Context::EnableDebugLayer()

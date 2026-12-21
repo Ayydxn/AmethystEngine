@@ -42,13 +42,13 @@
 --       Links            = { ... },
 --       Defines          = { ... },
 --       Files            = { ... },
---       DependesOn       = { "OtherDep" },
+--       DependsOn       = { "OtherDep" },
 --
 --       -- [2] Cross-platform, per-configuration
 --       Configurations = {
---           Debug           = { links = { "MyLib_d" }, defines = { "MY_DEBUG" } },
---           Release         = { links = { "MyLib"   } },
---           Distribution    = { links = { "MyLib"   }, defines = { "MY_DIST"  } },
+--           Debug           = { Links = { "MyLib_d" }, Defines = { "MY_DEBUG" } },
+--           Release         = { Links = { "MyLib"   } },
+--           Distribution    = { Links = { "MyLib"   }, Defines = { "MY_DIST"  } },
 --       },
 --
 --       -- [3] Per-platform (all configurations)
@@ -58,16 +58,16 @@
 --
 --               -- [4] Per-platform AND per-configuration
 --               Configurations = {
---                   Debug           = { libdirs = { "vendor/lib/windows/debug"   }, links = { "MyLib_d" } },
---                   Release         = { libdirs = { "vendor/lib/windows/release" }, links = { "MyLib"   } },
---                   Distribution    = { libdirs = { "vendor/lib/windows/release" }, links = { "MyLib"   } },
+--                   Debug           = { LibraryPaths = { "vendor/lib/windows/debug"   }, Links = { "MyLib_d" } },
+--                   Release         = { LibraryPaths = { "vendor/lib/windows/release" }, Links = { "MyLib"   } },
+--                   Distribution    = { LibraryPaths = { "vendor/lib/windows/release" }, Links = { "MyLib"   } },
 --               },
 --           },
 --           Linux = {
 --               Configurations = {
---                   Debug           = { libdirs = { "vendor/lib/linux/debug"   }, links = { "MyLib_d" } },
---                   Release         = { libdirs = { "vendor/lib/linux/release" }, links = { "MyLib"   } },
---                   Distribution    = { libdirs = { "vendor/lib/linux/release" }, links = { "MyLib"   } },
+--                   Debug           = { LibraryPaths = { "vendor/lib/linux/debug"   }, Links = { "MyLib_d" } },
+--                   Release         = { LibraryPaths = { "vendor/lib/linux/release" }, Links = { "MyLib"   } },
+--                   Distribution    = { LibraryPaths = { "vendor/lib/linux/release" }, Links = { "MyLib"   } },
 --               },
 --           },
 --       },
@@ -78,11 +78,11 @@ DependencyRegistry = {}
 local function NormaliseSettings(settings, context)
     assert(type(settings) == "table", "Expected a table at " .. context)
 
-    settings.IncludePaths = settings.IncludePaths or {}
-    settings.LibraryPaths     = settings.LibraryPaths     or {}
-    settings.Links       = settings.Links       or {}
-    settings.Defines     = settings.Defines     or {}
-    settings.Files       = settings.Files       or {}
+    settings.IncludePaths = settings.IncludePaths     or {}
+    settings.LibraryPaths = settings.LibraryPaths     or {}
+    settings.Links        = settings.Links            or {}
+    settings.Defines      = settings.Defines          or {}
+    settings.Files        = settings.Files            or {}
 
     return settings
 end
@@ -244,6 +244,14 @@ Register("D3D12", {
         Windows = {
             IncludePaths = { ThirdPartyFolder .. "AgilitySDK/Include" },
             Links = { "d3d12", "dxgi", "dxguid" }
+        }
+    }
+})
+
+Register("D3D12 Memory Allocator", {
+    Platforms = {
+        Windows = {
+            IncludePaths = { ThirdPartyFolder .. "D3D12MA/Include" }
         }
     }
 })
