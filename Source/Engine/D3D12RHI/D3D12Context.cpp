@@ -67,6 +67,12 @@ void CD3D12Context::Destroy()
     m_ImmediateCommandList.Reset();
     m_ImmediateCommandAllocator.Reset();
 
+    if (m_CommandContext)
+    {
+        m_CommandContext->Destroy();
+        m_CommandContext.reset();
+    }
+
     if (m_MemoryAllocator)
     {
         m_MemoryAllocator->Shutdown();
@@ -239,7 +245,28 @@ void CD3D12Context::ReportLiveObjects()
 {
     #ifndef AMETHYST_BUILD_DISTRIBUTION
         Microsoft::WRL::ComPtr<IDXGIDebug1> Debug;
-        if (SUCCEEDED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&Debug))))
-            Debug->ReportLiveObjects(DXGI_DEBUG_ALL, static_cast<DXGI_DEBUG_RLO_FLAGS>(DXGI_DEBUG_RLO_SUMMARY | DXGI_DEBUG_RLO_IGNORE_INTERNAL));
+        Microsoft::WRL::ComPtr<IDXGIInfoQueue> InfoQueue;
+        if (FAILED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&Debug))) || FAILED(DXGIGetDebugInterface1(0, IID_PPV_ARGS(&InfoQueue))))
+        {
+            ENGINE_LOG_WARN_TAG("D3D12RHI", "DXGI debugging is unavailable! Live objects can't be reported.");
+            return;
+        }
+
+        // Only keep what the report itself produces.
+        InfoQueue->ClearStoredMessages(DXGI_DEBUG_ALL);
+        Debug->ReportLiveObjects(DXGI_DEBUG_ALL, static_cast<DXGI_DEBUG_RLO_FLAGS>(DXGI_DEBUG_RLO_DETAIL | DXGI_DEBUG_RLO_IGNORE_INTERNAL));
+
+        const UINT64 MessageCount = InfoQueue->GetNumStoredMessages(DXGI_DEBUG_ALL);
+        for (UINT64 MessageIndex = 0; MessageIndex < MessageCount; MessageIndex++)
+        {
+            SIZE_T MessageLength = 0;
+            InfoQueue->GetMessage(DXGI_DEBUG_ALL, MessageIndex, nullptr, &MessageLength);
+
+            std::vector<std::byte> MessageStorage(MessageLength);
+            auto* Message = reinterpret_cast<DXGI_INFO_QUEUE_MESSAGE*>(MessageStorage.data());
+
+            if (SUCCEEDED(InfoQueue->GetMessage(DXGI_DEBUG_ALL, MessageIndex, Message, &MessageLength)))
+                ENGINE_LOG_WARN_TAG("DXGI Live Objects", "{}", Message->pDescription);
+        }
     #endif
 }

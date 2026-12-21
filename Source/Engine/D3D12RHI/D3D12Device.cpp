@@ -268,6 +268,15 @@ void CD3D12Device::Destroy()
 {
     m_GraphicsQueue.Destroy();
 
+    #ifndef AMETHYST_BUILD_DISTRIBUTION
+        {
+            // Scoped so this reference is gone before the device is released.
+            Microsoft::WRL::ComPtr<ID3D12DebugDevice> DebugDevice;
+            if (m_Device && SUCCEEDED(m_Device.As(&DebugDevice)))
+                DebugDevice->ReportLiveDeviceObjects(D3D12_RLDO_DETAIL | D3D12_RLDO_IGNORE_INTERNAL);
+        }
+    #endif
+
     if (m_InfoQueue1)
     {
         m_InfoQueue1->UnregisterMessageCallback(m_MessageCallbackCookie);

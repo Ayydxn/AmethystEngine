@@ -138,7 +138,12 @@ void CAmethystEngineLoop::Shutdown()
 {
     ENGINE_LOG_INFO_TAG("Core", "Shutting down...");
 
-    m_AmethystGame.reset();
+    if (m_AmethystGame)
+    {
+        m_EngineContext.GetRHIContext().WaitIdle();
+
+        m_AmethystGame.reset();
+    }
 
     m_EngineContext.GetEventBroadcaster().RemoveListener(m_GlobalEventListenerHandle);
     m_EngineContext.Shutdown();

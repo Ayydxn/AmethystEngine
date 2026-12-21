@@ -92,6 +92,9 @@ void CD3D12Queue::WaitForFenceValue(uint64 FenceValue) const
 
 void CD3D12Queue::WaitIdle()
 {
+    if (!m_Queue || !m_Fence || !m_FenceEvent)
+        return;
+
     WaitForFenceValue(Signal());
 }
 
