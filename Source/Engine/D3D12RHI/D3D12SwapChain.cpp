@@ -18,28 +18,27 @@ namespace
     }
 }
 
-bool CD3D12SwapChain::Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Device, CD3D12Queue& PresentQueue, HWND WindowHandle, uint32 Width, uint32 Height,
-    uint32 BufferCount, bool bRequestVSync, bool bIsTearingSupported)
+bool CD3D12SwapChain::Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Device, CD3D12Queue& PresentQueue, const FD3D12SwapChainCreateDescription& Description)
 {
     m_Device = Device;
     m_PresentQueue = &PresentQueue;
 
-    m_Width = Width;
-    m_Height = Height;
-    m_BufferCount = BufferCount;
+    m_Width = Description.Width;
+    m_Height = Description.Height;
+    m_BufferCount = Description.BackBufferCount;
 
-    bIsVSyncEnabled = bRequestVSync;
-    bTearingSupported = bIsTearingSupported;
+    bIsVSyncEnabled = Description.bRequestVSync;
+    bIsTearingSupported = Description.bIsTearingSupported;
 
     DXGI_SWAP_CHAIN_DESC1 SwapChainDescription;
-    SwapChainDescription.Width = Width;
-    SwapChainDescription.Height = Height;
+    SwapChainDescription.Width = Description.Width;
+    SwapChainDescription.Height = Description.Height;
     SwapChainDescription.Format = m_Format;
     SwapChainDescription.Stereo = FALSE;
     SwapChainDescription.SampleDesc.Count = 1;
     SwapChainDescription.SampleDesc.Quality = 0;
     SwapChainDescription.BufferUsage = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-    SwapChainDescription.BufferCount = BufferCount;
+    SwapChainDescription.BufferCount = Description.BackBufferCount;
     SwapChainDescription.Scaling = DXGI_SCALING_STRETCH;
     SwapChainDescription.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     SwapChainDescription.AlphaMode = DXGI_ALPHA_MODE_IGNORE;
@@ -47,14 +46,17 @@ bool CD3D12SwapChain::Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Devic
 
     // A swap chain is created against the queue it will present on.
     Microsoft::WRL::ComPtr<IDXGISwapChain1> SwapChain1;
-    if (!D3D12_CHECK(DXGIFactory->CreateSwapChainForHwnd(PresentQueue.GetQueue(), WindowHandle, &SwapChainDescription, nullptr, nullptr, &SwapChain1)))
+    if (!D3D12_CHECK(DXGIFactory->CreateSwapChainForHwnd(PresentQueue.GetQueue(), Description.WindowHandle, &SwapChainDescription, nullptr,
+        nullptr, &SwapChain1)))
+    {
         return false;
+    }
 
     if (!D3D12_CHECK(SwapChain1.As(&m_SwapChain)))
         return false;
 
     // SDL owns fullscreen transitions, so stop DXGI from also reacting to Alt+Enter.
-    D3D12_CHECK(DXGIFactory->MakeWindowAssociation(WindowHandle, DXGI_MWA_NO_ALT_ENTER));
+    D3D12_CHECK(DXGIFactory->MakeWindowAssociation(Description.WindowHandle, DXGI_MWA_NO_ALT_ENTER));
 
     if (!CreateRenderTargetViewHeap())
         return false;
@@ -128,7 +130,7 @@ bool CD3D12SwapChain::ApplyPendingResize()
 
 bool CD3D12SwapChain::Present() const
 {
-    const UINT PresentFlags = (!bIsVSyncEnabled && bTearingSupported) ? DXGI_PRESENT_ALLOW_TEARING : 0;
+    const UINT PresentFlags = (!bIsVSyncEnabled && bIsTearingSupported) ? DXGI_PRESENT_ALLOW_TEARING : 0;
 
     const HRESULT PresentResult = m_SwapChain->Present(bIsVSyncEnabled ? TRUE : FALSE, PresentFlags);
     if (FAILED(PresentResult))
@@ -207,7 +209,7 @@ void CD3D12SwapChain::LogSwapChainDetails(ESwapChainEvent SwapChainEvent) const
     if (!D3D12_CHECK(m_SwapChain->GetDesc1(&SwapChainDescription)))
         return;
 
-    const std::string_view PresentMode = bIsVSyncEnabled ? "VSync" : (bTearingSupported ? "Immediate (tearing allowed)" : "Immediate (no tearing)");
+    const std::string_view PresentMode = bIsVSyncEnabled ? "VSync" : (bIsTearingSupported ? "Immediate (tearing allowed)" : "Immediate (no tearing)");
 
     ENGINE_LOG_DEBUG_TAG("D3D12RHI", "{} D3D12 swap chain with the following details:", GetSwapChainEventString(SwapChainEvent));
     ENGINE_LOG_DEBUG_TAG("D3D12RHI", " - Image Format: {}", GetSwapChainFormatName(SwapChainDescription.Format));
@@ -221,5 +223,5 @@ UINT CD3D12SwapChain::GetSwapChainFlags() const
 {
     // The flag has to be set whenever tearing is available (even with VSync on) since it can't be added after creation.
     // Whether a given present tears is decided in Present().
-    return bTearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
+    return bIsTearingSupported ? DXGI_SWAP_CHAIN_FLAG_ALLOW_TEARING : 0;
 }

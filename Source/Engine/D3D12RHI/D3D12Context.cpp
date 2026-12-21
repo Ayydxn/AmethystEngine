@@ -60,13 +60,17 @@ bool CD3D12Context::Initialize(const FRHIConfig& RHIConfig, const FNativeWindowH
     constexpr uint32 MinimumBackBufferCount = 2;
     constexpr uint32 MaximumBackBufferCount = 16;
 
+    FD3D12SwapChainCreateDescription SwapChainCreateDescription;
+    SwapChainCreateDescription.WindowHandle = static_cast<HWND>(NativeWindowHandle.Win32.Hwnd);
+    SwapChainCreateDescription.Width = InitialWindowWidth;
+    SwapChainCreateDescription.Height = InitialWindowHeight;
+    SwapChainCreateDescription.BackBufferCount = std::clamp(RHIConfig.FramesInFlight, MinimumBackBufferCount, MaximumBackBufferCount);
+    SwapChainCreateDescription.bRequestVSync = bRequestVSync;
+    SwapChainCreateDescription.bIsTearingSupported = bIsTearingSupported;
+
     m_SwapChain = std::make_unique<CD3D12SwapChain>();
-    if (!m_SwapChain->Initialize(m_DXGIFactory.Get(), m_Device->GetHandle(), m_Device->GetGraphicsQueue(), static_cast<HWND>(NativeWindowHandle.Win32.Hwnd),
-        InitialWindowWidth, InitialWindowHeight, std::clamp(RHIConfig.FramesInFlight, MinimumBackBufferCount, MaximumBackBufferCount),
-        bRequestVSync, bIsTearingSupported))
-    {
+    if (!m_SwapChain->Initialize(m_DXGIFactory.Get(), m_Device->GetHandle(), m_Device->GetGraphicsQueue(), SwapChainCreateDescription))
         return false;
-    }
 
     m_CommandContext = std::make_unique<CD3D12CommandContext>();
     if (!m_CommandContext->Initialize(m_Device->GetHandle(), m_Device->GetGraphicsQueue(), RHIConfig.FramesInFlight))

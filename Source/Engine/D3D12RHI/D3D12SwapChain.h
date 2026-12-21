@@ -7,6 +7,16 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 
+struct FD3D12SwapChainCreateDescription
+{
+    HWND WindowHandle = nullptr;
+    uint32 Width = 0;
+    uint32 Height = 0;
+    uint32 BackBufferCount = 0;
+    bool bRequestVSync = true;
+    bool bIsTearingSupported = false;
+};
+
 class CD3D12SwapChain
 {
 public:
@@ -16,8 +26,7 @@ public:
     CD3D12SwapChain& operator=(const CD3D12SwapChain&) = delete;
 
     // Width/Height are the window's pixel size (not its logical size)
-    bool Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Device, CD3D12Queue& PresentQueue, HWND WindowHandle, uint32 Width, uint32 Height, uint32 BufferCount,
-        bool bRequestVSync, bool bIsTearingSupported);
+    bool Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Device, CD3D12Queue& PresentQueue, const FD3D12SwapChainCreateDescription& Description);
     void Destroy();
 
     // Only records the new size.
@@ -70,5 +79,5 @@ private:
     bool bIsResizePending = false;
     bool bIsRenderable = true;
     bool bIsVSyncEnabled = true;
-    bool bTearingSupported = false;
+    bool bIsTearingSupported = false;
 };
