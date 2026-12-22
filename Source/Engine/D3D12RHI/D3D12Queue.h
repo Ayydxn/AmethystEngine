@@ -27,7 +27,7 @@ public:
 
     bool IsFenceComplete(uint64 FenceValue) const;
 
-    ID3D12CommandQueue* GetQueue() const { return m_Queue.Get(); }
+    ID3D12CommandQueue* GetHandle() const { return m_Queue.Get(); }
     ID3D12Fence* GetFence() const { return m_Fence.Get(); }
     uint64 GetLastSignaledValue() const { return m_LastSignaledValue; }
 private:

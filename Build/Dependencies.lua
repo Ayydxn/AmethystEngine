@@ -270,4 +270,12 @@ Register("glm", {
     IncludePaths = { ThirdPartyFolder .. "glm" }
 })
 
+Register("ImGui", {
+    IncludePaths = { ThirdPartyFolder .. "ImGui" },
+
+    -- Intended for dependents since we need to link against the ImGui project and not some sort of static library.
+    -- Same thing applies for any other dependency like it.
+    Links = { "ImGui" }
+})
+
 ListDependencies()

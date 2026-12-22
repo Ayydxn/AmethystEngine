@@ -4,6 +4,7 @@
 #include "Core/Events/MouseEvents.h"
 #include "Core/Events/WindowEvents.h"
 
+#include <backends/imgui_impl_sdl3.h>
 #include <SDL3/SDL.h>
 
 namespace
@@ -208,6 +209,9 @@ void CWindow::HandleNativeEvent(const SDL_Event& NativeEvent, uint64 CaptureTime
 {
     if (!m_WindowState.EventCallbackFunction)
         return;
+
+    // TODO: (Ayydxn) Move this out of here if we even can.
+    ImGui_ImplSDL3_ProcessEvent(&NativeEvent);
 
     switch (NativeEvent.type)
     {

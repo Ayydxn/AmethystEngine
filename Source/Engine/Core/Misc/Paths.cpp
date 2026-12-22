@@ -43,6 +43,13 @@ void CPaths::Initialize(const CCommandLine& CommandLine)
     bIsInitialized = true;
 }
 
+std::string CPaths::ToUTF8(const std::filesystem::path& Path)
+{
+    const std::u8string PathStringUTF8 = Path.u8string();
+
+    return std::string(reinterpret_cast<const char*>(PathStringUTF8.data()), PathStringUTF8.size());
+}
+
 const std::filesystem::path& CPaths::GetGameDirectory()
 {
     verifyEngine(bIsInitialized)

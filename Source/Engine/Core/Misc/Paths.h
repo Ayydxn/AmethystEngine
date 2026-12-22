@@ -11,6 +11,8 @@ class AMETHYST_API CPaths
 public:
     static void Initialize(const CCommandLine& CommandLine);
 
+    static std::string ToUTF8(const std::filesystem::path& Path);
+
     static const std::filesystem::path& GetGameDirectory();
     static const std::filesystem::path& GetLogsDirectory();
     static const std::filesystem::path& GetAssetsDirectory();

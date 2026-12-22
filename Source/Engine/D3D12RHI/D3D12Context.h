@@ -6,6 +6,7 @@
 #include "D3D12RootSignature.h"
 #include "D3D12SwapChain.h"
 #include "RHICore/RHIContext.h"
+#include "D3D12DescriptorAllocator.h"
 
 #include <dxgi1_6.h>
 #include <wrl/client.h>
@@ -41,6 +42,7 @@ public:
     ID3D12RootSignature* GetRootSignature() const { return m_RootSignature->GetHandle(); }
     CD3D12SwapChain& GetSwapChain() const { return *m_SwapChain; }
     CD3D12CommandContext& GetCommandContext() const { return *m_CommandContext; }
+    CD3D12DescriptorAllocator& GetDescriptorAllocator() { return m_DescriptorAllocator; }
     bool IsTearingSupported() const { return bIsTearingSupported; }
 private:
     void EnableDebugLayer();
@@ -69,6 +71,8 @@ private:
     std::unique_ptr<CD3D12RootSignature> m_RootSignature;
     std::unique_ptr<CD3D12SwapChain> m_SwapChain;
     std::unique_ptr<CD3D12CommandContext> m_CommandContext;
+
+    CD3D12DescriptorAllocator m_DescriptorAllocator;
 
     FRHIConfig m_RHIConfig;
 

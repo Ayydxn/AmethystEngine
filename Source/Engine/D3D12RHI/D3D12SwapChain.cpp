@@ -46,7 +46,7 @@ bool CD3D12SwapChain::Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Devic
 
     // A swap chain is created against the queue it will present on.
     Microsoft::WRL::ComPtr<IDXGISwapChain1> SwapChain1;
-    if (!D3D12_CHECK(DXGIFactory->CreateSwapChainForHwnd(PresentQueue.GetQueue(), Description.WindowHandle, &SwapChainDescription, nullptr,
+    if (!D3D12_CHECK(DXGIFactory->CreateSwapChainForHwnd(PresentQueue.GetHandle(), Description.WindowHandle, &SwapChainDescription, nullptr,
         nullptr, &SwapChain1)))
     {
         return false;
@@ -72,7 +72,7 @@ bool CD3D12SwapChain::Initialize(IDXGIFactory6* DXGIFactory, ID3D12Device* Devic
 void CD3D12SwapChain::Destroy()
 {
     // The GPU may still be rendering into the back buffers.
-    if (m_PresentQueue && m_PresentQueue->GetQueue())
+    if (m_PresentQueue && m_PresentQueue->GetHandle())
         m_PresentQueue->WaitIdle();
 
     ReleaseBackBuffers();

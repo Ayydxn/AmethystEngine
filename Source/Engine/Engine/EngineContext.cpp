@@ -15,11 +15,20 @@ bool CEngineContext::Initialize(ERHIBackend RHIBackend, const FNativeWindowHandl
     m_Renderer = std::make_unique<CRenderer>(RHIBackend, *m_RHIContext, *m_DynamicRHI);
     m_Renderer->Initialize();
 
+    m_ImGuiRenderer = CreateImGuiRenderer(RHIBackend, *m_RHIContext);
+    m_ImGuiRenderer->Initialize(NativeWindowHandle);
+
     return true;
 }
 
 void CEngineContext::Shutdown()
 {
+    if (m_ImGuiRenderer)
+    {
+        m_ImGuiRenderer->Shutdown();
+        delete m_ImGuiRenderer;
+    }
+
     if (m_Renderer)
     {
         m_Renderer->Shutdown();

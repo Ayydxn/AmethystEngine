@@ -57,6 +57,8 @@ bool CD3D12Context::Initialize(const FRHIConfig& RHIConfig, const FNativeWindowH
     if (!D3D12_CHECK(m_Device->GetHandle()->CreateDescriptorHeap(&HeapDescription, IID_PPV_ARGS(&m_SamplerDescriptorHeap))))
         return false;
 
+    m_DescriptorAllocator.Initialize(m_Device->GetHandle(), m_ResourceDescriptorHeap.Get());
+
     constexpr uint32 MinimumBackBufferCount = 2;
     constexpr uint32 MaximumBackBufferCount = 16;
 

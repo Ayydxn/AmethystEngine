@@ -6,7 +6,7 @@ project "Engine"
     pchsource "%{SourceDir}/Engine/AmethystPCH.cpp"
     pchheader "AmethystPCH.h"
 
-    IncludeDependencies({ "spdlog", "SDL3", "D3D12", "Slang", "D3D12 Memory Allocator", "glm" })
+    IncludeDependencies({ "spdlog", "SDL3", "D3D12", "Slang", "D3D12 Memory Allocator", "glm", "ImGui" })
 
     files
     {

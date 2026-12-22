@@ -125,3 +125,7 @@ group "Core"
     include "Source/Engine"
     include "Source/Game"
 group ""
+
+group "Dependencies"
+    include "Source/ThirdParty/ImGui"
+group ""

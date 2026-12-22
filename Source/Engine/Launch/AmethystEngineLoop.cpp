@@ -100,6 +100,14 @@ void CAmethystEngineLoop::Tick()
                 {
                     m_AmethystGame->Render();
 
+                    /* -- Render ImGui -- */
+
+                    m_EngineContext.GetImGuiRenderer().BeginFrame();
+
+                    m_EngineContext.GetImGuiRenderer().EndFrame(m_EngineContext.GetRenderer().GetCurrentCommandBuffer());
+
+                    /*--------------------*/
+
                     if (!m_EngineContext.GetRenderer().EndFrame())
                     {
                         ENGINE_LOG_CRITICAL_TAG("Renderer", "The RHI ({}) failed to end the current frame! Shutting down...", GetRHIBackendName(*m_SelectedRHIBackend));
