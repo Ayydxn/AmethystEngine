@@ -1,8 +1,6 @@
 ﻿#include "AmethystPCH.h"
 #include "FridayNightFunkinGame.h"
-
-#include <numbers>
-#include "Launch/AmethystEngineLoop.h"
+#include "Launch/LaunchEntryPoint.h"
 
 bool CFridayNightFunkinGame::Initialize()
 {
@@ -74,8 +72,4 @@ void CFridayNightFunkinGame::Render()
     /*------------------------------------------*/
 }
 
-std::unique_ptr<CAmethystGame> CreateGameInstance(CEngineContext& EngineContext)
-{
-    return std::make_unique<CFridayNightFunkinGame>(EngineContext);
-}
-
+IMPLEMENT_AMETHYST_GAME(CFridayNightFunkinGame)

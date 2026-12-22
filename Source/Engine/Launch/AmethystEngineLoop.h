@@ -1,5 +1,6 @@
 ﻿#pragma once
 
+#include "LaunchEngineLoop.h"
 #include "Application/Application.h"
 #include "Core/FramePacer.h"
 #include "Core/Game/AmethystGame.h"
@@ -10,7 +11,7 @@ class CAmethystEngineLoop
 {
 public:
     bool PreInitialize(int32 ArgumentCount, char** Arguments);
-    bool Initialize();
+    bool Initialize(CreateGameInstanceFunction CreateGameInstanceFunc);
     void Tick();
     void Shutdown();
 

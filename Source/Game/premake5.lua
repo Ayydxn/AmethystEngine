@@ -13,9 +13,6 @@ project "Game"
         "%{SourceDir}/Game/**.cpp",
         "%{SourceDir}/Game/**.h",
 
-        "%{SourceDir}/Engine/Launch/**.cpp",
-        "%{SourceDir}/Engine/Launch/**.h",
-
         "%{SourceDir}/Engine/AmethystPCH.cpp"
     }
 
@@ -59,6 +56,6 @@ project "Game"
         }
 
     -- For organzation's sake in the Solution Explorer, we hide the files here so that they only appear underneath the Engine project.
-    filter "files:**/Launch/** or files:**/AmethystPCH.cpp"
+    filter "files:**/AmethystPCH.cpp"
         visible "false"
     filter {}

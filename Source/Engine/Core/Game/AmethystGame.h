@@ -3,7 +3,11 @@
 #include "Core/CoreTypes.h"
 #include "Engine/EngineContext.h"
 
-#include <memory>
+#define IMPLEMENT_AMETHYST_GAME(AmethystGameSubclass) \
+    std::unique_ptr<CAmethystGame> CreateGameInstance(CEngineContext& EngineContext) \
+    { \
+        return std::make_unique<AmethystGameSubclass>(EngineContext); \
+    } \
 
 enum class ETickResult : uint8
 {
@@ -26,6 +30,3 @@ protected:
 private:
     CEngineContext& m_EngineContext;
 };
-
-// Declared here, but the "game project" itself must provide an implementation or else we get a linking error.
-std::unique_ptr<CAmethystGame> CreateGameInstance(CEngineContext& EngineContext);

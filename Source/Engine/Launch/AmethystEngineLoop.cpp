@@ -39,7 +39,7 @@ bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
     return true;
 }
 
-bool CAmethystEngineLoop::Initialize()
+bool CAmethystEngineLoop::Initialize(CreateGameInstanceFunction CreateGameInstanceFunc)
 {
     ENGINE_LOG_INFO_TAG("Core", "Initializing Amethyst Engine...");
 
@@ -58,7 +58,7 @@ bool CAmethystEngineLoop::Initialize()
 
     m_GlobalEventListenerHandle = m_EngineContext.GetEventBroadcaster().AddListener([this](IEvent& Event) { OnEvent(Event); }, 100);
 
-    m_AmethystGame = CreateGameInstance(m_EngineContext);
+    m_AmethystGame = CreateGameInstanceFunc(m_EngineContext);
     if (!m_AmethystGame || !m_AmethystGame->Initialize())
         return false;
 

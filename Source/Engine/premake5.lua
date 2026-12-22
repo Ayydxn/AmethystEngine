@@ -32,11 +32,6 @@ project "Engine"
     filter "system:windows"
         targetname "AmethystEngine-Win64-%{cfg.buildcfg}"
 
-    -- Everything in Launch is actually built in the Game project so that it can get a main function.
-    -- So, of course given that, we don't compile those files here.
-    filter "files:Launch/**.cpp"
-        buildaction "None"
-
     -- Hide any file dependency source files that we compile are part of the engine or else it makes the solution explorer look weird.
     -- We also disable PCHs on them so that we don't need to modify them to include our PCH file.
     filter "files:../ThirdParty/**.cpp"

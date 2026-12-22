@@ -1,10 +1,6 @@
 ﻿#include "AmethystPCH.h"
 #include "CommandLineParser.h"
 
-#include <cerrno>
-#include <charconv>
-#include <cstdlib>
-
 namespace
 {
     // Looks for an argument written as "-<Argument>=<value>" and returns the text after the first '='.

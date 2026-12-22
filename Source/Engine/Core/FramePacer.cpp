@@ -1,8 +1,6 @@
 ﻿#include "AmethystPCH.h"
 #include "FramePacer.h"
 
-#include <chrono>
-
 void CFramePacer::Initialize(float TickIntervalSeconds, float RenderIntervalSeconds)
 {
     m_TickIntervalSeconds = TickIntervalSeconds;
