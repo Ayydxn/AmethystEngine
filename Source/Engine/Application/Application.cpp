@@ -69,6 +69,8 @@ void CApplication::PumpMessages()
     {
         const uint64 CaptureTimestampNs = SDL_GetTicksNS();
 
+        m_EngineContext->GetImGuiRenderer().ProcessNativeEvent(Event);
+
         if (HandleGamepadEvent(Event, CaptureTimestampNs))
             continue;
 

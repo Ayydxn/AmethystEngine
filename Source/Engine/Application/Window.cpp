@@ -210,9 +210,6 @@ void CWindow::HandleNativeEvent(const SDL_Event& NativeEvent, uint64 CaptureTime
     if (!m_WindowState.EventCallbackFunction)
         return;
 
-    // TODO: (Ayydxn) Move this out of here if we even can.
-    ImGui_ImplSDL3_ProcessEvent(&NativeEvent);
-
     switch (NativeEvent.type)
     {
         case SDL_EVENT_KEY_DOWN:

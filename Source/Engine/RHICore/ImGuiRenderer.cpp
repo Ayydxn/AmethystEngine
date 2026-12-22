@@ -9,6 +9,8 @@
 #endif
 
 #include <imgui.h>
+#include <backends/imgui_impl_sdl3.h>
+#include <SDL3/SDL.h>
 
 void IImGuiRenderer::CreateContext()
 {
@@ -57,6 +59,11 @@ void IImGuiRenderer::DestroyContext()
     ImGui::DestroyContext();
 }
 
+void IImGuiRenderer::ProcessNativeEvent(const SDL_Event& NativeEvent)
+{
+    ImGui_ImplSDL3_ProcessEvent(&NativeEvent);
+}
+
 IImGuiRenderer* CreateImGuiRenderer(ERHIBackend RHIBackend, IRHIContext& RHIContext)
 {
     switch (RHIBackend)
@@ -73,7 +80,7 @@ IImGuiRenderer* CreateImGuiRenderer(ERHIBackend RHIBackend, IRHIContext& RHICont
             }
         #endif
 
-            case ERHIBackend::Metal: verifyEnginef(false, "Failed to create ImGui renderer! Metal isn't supported!") break;
+        case ERHIBackend::Metal: verifyEnginef(false, "Failed to create ImGui renderer! Metal isn't supported!") break;
     }
 
     verifyEnginef(false, "Failed to create ImGui renderer! An unknown/unsupported RHI backend was requested!")

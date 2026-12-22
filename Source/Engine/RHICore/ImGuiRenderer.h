@@ -3,6 +3,8 @@
 #include "CommandBuffer.h"
 #include "RHIContext.h"
 
+union SDL_Event;
+
 class IImGuiRenderer
 {
 public:
@@ -13,6 +15,8 @@ public:
 
     void CreateContext();
     void DestroyContext();
+
+    void ProcessNativeEvent(const SDL_Event& NativeEvent);
 
     virtual void Initialize(const FNativeWindowHandle& NativeWindowHandle) = 0;
     virtual void Shutdown() = 0;
