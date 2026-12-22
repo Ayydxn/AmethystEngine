@@ -266,4 +266,8 @@ Register("Slang", {
     }
 })
 
+Register("glm", {
+    IncludePaths = { ThirdPartyFolder .. "glm" }
+})
+
 ListDependencies()

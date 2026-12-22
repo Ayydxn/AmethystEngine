@@ -1,25 +1,29 @@
 ﻿#include "AmethystPCH.h"
 #include "Renderer.h"
+#include "Renderer2DTypes.h"
 #include "Misc/Paths.h"
 
 void CRenderer::Initialize()
 {
     m_ShaderCompiler.Initialize(m_RHIBackend);
 
-    LoadShader(CPaths::GetShadersDirectory() / "Triangle");
+    LoadShader(CPaths::GetShadersDirectory() / "Renderer2DQuad");
 
-    m_GraphicsPipelineManager.GetOrCreate("Triangle", {
-        .Shader = m_ShaderLibrary.GetShader("Triangle"),
-        .VertexBufferLayout = {
-            { "Position", EShaderDataType::Float3 },
-            { "Color", EShaderDataType::Float3 }
+    m_GraphicsPipelineManager.GetOrCreate("Renderer2DQuad", {
+        .Shader = m_ShaderLibrary.GetShader("Renderer2DQuad"),
+        .VertexBufferLayout = GetQuadVertexBufferLayout(),
+        .RasterizerState = {
+            .CullMode = ECullMode::None // Mirrored quads (negative scale) wind the other way, so nothing gets culled.
         },
         .DepthStencilState = {
             .bEnableDepthTesting = false,
             .bEnableDepthWriting = false
         },
+        .BlendState = {
+            .bEnableBlending = true
+        },
         .ColorFormat = m_RHIContext.GetBackBufferFormat(),
-        .DebugName = "Triangle"
+        .DebugName = "Renderer2D - Quads"
     });
 }
 

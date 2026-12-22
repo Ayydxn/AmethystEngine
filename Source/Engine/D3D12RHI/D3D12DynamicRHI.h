@@ -21,6 +21,7 @@ public:
     void DrawIndexed(uint32 IndexCount, uint32 InstanceCount) override;
 
     ICommandBuffer& GetCurrentCommandBuffer() override { return m_CommandBuffer; }
+    uint32 GetCurrentFrameIndex() const override { return m_FrameIndex; }
     uint32 GetFramesInFlight() const override { return m_D3D12Context.GetConfig().FramesInFlight; }
 private:
     CD3D12Context& m_D3D12Context;

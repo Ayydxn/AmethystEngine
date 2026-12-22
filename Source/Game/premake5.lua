@@ -6,7 +6,7 @@ project "Game"
     pchsource "%{SourceDir}/Engine/AmethystPCH.cpp"
     pchheader "AmethystPCH.h"
 
-    IncludeDependencies({ "spdlog", "Slang" })
+    IncludeDependencies({ "spdlog", "Slang", "glm" })
 
     files
     {

@@ -34,5 +34,4 @@ protected:
     uint64 m_SizeInBytes = 0;
 };
 
-// TODO: (Ayydxn) Remove export macro. Only for test triangle.
-AMETHYST_API std::shared_ptr<IIndexBuffer> CreateIndexBuffer(ERHIBackend RHIBackend, IRHIContext& RHIContext, const FIndexBufferDescription& Description);
+std::shared_ptr<IIndexBuffer> CreateIndexBuffer(ERHIBackend RHIBackend, IRHIContext& RHIContext, const FIndexBufferDescription& Description);

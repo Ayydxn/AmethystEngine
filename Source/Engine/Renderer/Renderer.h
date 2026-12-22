@@ -39,6 +39,8 @@ public:
     const std::shared_ptr<IGraphicsPipeline>& GetGraphicsPipeline(const std::string& Name) const { return m_GraphicsPipelineManager.GetGraphicsPipeline(Name); }
 
     ICommandBuffer& GetCurrentCommandBuffer() const { return m_DynamicRHI.GetCurrentCommandBuffer(); }
+    uint32 GetCurrentFrameIndex() const { return m_DynamicRHI.GetCurrentFrameIndex(); }
+    uint32 GetFramesInFlight() const { return m_DynamicRHI.GetFramesInFlight(); }
 private:
     FShaderLoadContext MakeShaderLoadContext();
 private:

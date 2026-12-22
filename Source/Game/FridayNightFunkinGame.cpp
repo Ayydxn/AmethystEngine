@@ -2,74 +2,31 @@
 #include "FridayNightFunkinGame.h"
 #include "Launch/LaunchEntryPoint.h"
 
+#include <glm/gtc/matrix_transform.hpp>
+
 bool CFridayNightFunkinGame::Initialize()
 {
     GAME_LOG_INFO_TAG("Core", "Starting Friday Night Funkin'...");
 
-    /*------------------------------------------*/
-    /* -- TEMPORARY: Triangle Rendering Test -- */
-    /*------------------------------------------*/
-
-    const CRenderer& Renderer = GetEngineContext().GetRenderer();
-
-    constexpr float Sqrt3 = std::numbers::sqrt3_v<float>;
-
-    constexpr float Vertices[] =
-    {
-         // Position                     // Color
-        -0.5f,  -Sqrt3 / 6.0f,  0.0f,    1.0f, 0.0f, 0.0f,
-         0.5f,  -Sqrt3 / 6.0f,  0.0f,    0.0f, 1.0f, 0.0f,
-         0.0f,   Sqrt3 / 3.0f,  0.0f,    0.0f, 0.0f, 1.0f,
-        -0.25f,  Sqrt3 / 12.0f, 0.0f,    1.0f, 1.0f, 0.0f,
-         0.25f,  Sqrt3 / 12.0f, 0.0f,    0.0f, 1.0f, 1.0f,
-         0.0f,  -Sqrt3 / 6.0f,  0.0f,    1.0f, 0.0f, 1.0f
-    };
-
-    constexpr uint32 Indices[] =
-    {
-        0, 3, 5, // Bottom left triangle
-        3, 2, 4, // Top triangle
-        5, 4, 1  // Bottom right triangle
-    };
-
-    FVertexBufferDescription VertexBufferDescription;
-    VertexBufferDescription.Layout = {
-        { "Position", EShaderDataType::Float3 },
-        { "Color", EShaderDataType::Float3 }
-    };
-    VertexBufferDescription.SizeInBytes = sizeof(Vertices);
-    VertexBufferDescription.InitialData = Vertices;
-
-    FIndexBufferDescription IndexBufferDescription;
-    IndexBufferDescription.SizeInBytes = sizeof(Indices);
-    IndexBufferDescription.InitialData = Indices;
-
-    m_VertexBuffer = CreateVertexBuffer(Renderer.GetRHIBackend(), Renderer.GetRHIContext(), VertexBufferDescription);
-    m_IndexBuffer = CreateIndexBuffer(Renderer.GetRHIBackend(), Renderer.GetRHIContext(), IndexBufferDescription);
-
-    /*------------------------------------------*/
-    /* -- TEMPORARY: Triangle Rendering Test -- */
-    /*------------------------------------------*/
+    m_Renderer2D = std::make_unique<CRenderer2D>(GetEngineContext().GetRenderer());
 
     return true;
 }
 
 void CFridayNightFunkinGame::Render()
 {
-    /*------------------------------------------*/
-    /* -- TEMPORARY: Triangle Rendering Test -- */
-    /*------------------------------------------*/
+    constexpr float ViewWidth = 1280.0f;
+    constexpr float ViewHeight = 720.0f;
 
-    const CRenderer& Renderer = GetEngineContext().GetRenderer();
+    // Bottom is ViewHeight and top is 0 because D3D12's clip space has +Y pointing up.
+    // The ZO suffix is the [0, 1] depth range.
+    m_Renderer2D->BeginFrame(glm::orthoRH_ZO(0.0f, ViewWidth, ViewHeight, 0.0f, -1.0f, 1.0f));
 
-    Renderer.BindGraphicsPipeline(*Renderer.GetGraphicsPipeline("Triangle"));
-    Renderer.BindVertexBuffer(*m_VertexBuffer);
-    Renderer.BindIndexBuffer(*m_IndexBuffer);
-    Renderer.DrawIndexed(m_IndexBuffer->GetCount());
+    m_Renderer2D->DrawQuad(0, { 300.0f, 150.0f }, { 500.0f, 300.0f }, { 0.2f, 0.3f, 0.9f, 1.0f }); // Blue
+    m_Renderer2D->DrawRotatedQuad(1, { 450.0f, 150.0f }, { 300.0f, 300.0f }, 45.0f, { 0.2f, 0.8f, 0.3f, 0.75f }); // Translucent Green
+    m_Renderer2D->DrawQuad(2, { 490.0f, 210.0f }, { 300.0f, 300.0f }, { 0.9f, 0.2f, 0.2f, 1.0f }); // Red
 
-    /*------------------------------------------*/
-    /* -- TEMPORARY: Triangle Rendering Test -- */
-    /*------------------------------------------*/
+    m_Renderer2D->EndFrame();
 }
 
 IMPLEMENT_AMETHYST_GAME(CFridayNightFunkinGame)

@@ -1,6 +1,7 @@
 ﻿#pragma once
 
 #include "Core/Game/AmethystGame.h"
+#include "Renderer/Renderer2D.h"
 
 class CFridayNightFunkinGame : public CAmethystGame
 {
@@ -11,6 +12,5 @@ public:
     bool Initialize() override;
     void Render() override;
 private:
-    std::shared_ptr<IVertexBuffer> m_VertexBuffer;
-    std::shared_ptr<IIndexBuffer> m_IndexBuffer;
+    std::unique_ptr<CRenderer2D> m_Renderer2D;
 };
