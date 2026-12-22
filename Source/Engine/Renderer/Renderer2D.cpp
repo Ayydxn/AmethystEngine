@@ -32,20 +32,89 @@ CRenderer2D::CRenderer2D(CRenderer& Renderer)
         }));
     }
 
-    m_SortedVertices.reserve(static_cast<size_t>(MaxQuadsPerFrame) * 4);
+    m_FrameVertices.reserve(static_cast<size_t>(MaxQuadsPerFrame) * 4);
 }
 
-void CRenderer2D::BeginFrame(const glm::mat4& WorldToClip)
+void CRenderer2D::BeginFrame()
 {
-    m_WorldToClip = WorldToClip;
+    verifyEnginef(!bIsInFrame, "CRenderer2D::BeginFrame() called while already inside a frame!")
+
+    bIsInFrame = true;
     m_QuadCount = 0;
+
+    m_FrameVertices.clear();
+    m_SceneDrawContexts.clear();
+}
+
+void CRenderer2D::EndFrame()
+{
+    verifyEnginef(bIsInFrame, "CRenderer2D::EndFrame() called without a matching BeginFrame()!")
+    verifyEnginef(!bIsInScene, "CRenderer2D::EndFrame() called while a scene is still open!")
+
+    bIsInFrame = false;
+
+    if (m_QuadCount == 0)
+        return;
+
+    const std::shared_ptr<IVertexBuffer>& QuadVertexBuffer = m_QuadVertexBuffers[m_Renderer.GetCurrentFrameIndex()];
+    QuadVertexBuffer->SetData(m_FrameVertices.data(), m_FrameVertices.size() * sizeof(FQuadVertex));
+
+    m_Renderer.BindGraphicsPipeline(*m_Renderer.GetGraphicsPipeline("Renderer2DQuad"));
+    m_Renderer.BindVertexBuffer(*QuadVertexBuffer);
+    m_Renderer.BindIndexBuffer(*m_QuadIndexBuffer);
+
+    for (const auto& [FirstQuad, QuadCount, ViewProjectionMatrix] : m_SceneDrawContexts)
+    {
+        if (QuadCount == 0)
+            continue;
+
+        const FGlobalUniforms GlobalUniforms = {
+            .ViewProjectionMatrix = ViewProjectionMatrix
+        };
+
+        m_Renderer.SetConstants(&GlobalUniforms, sizeof(FGlobalUniforms));
+        m_Renderer.DrawIndexed(QuadCount * 6, 1, FirstQuad * 6);
+    }
+}
+
+void CRenderer2D::BeginScene(const COrthographicCamera& OrthographicCamera)
+{
+    verifyEnginef(bIsInFrame, "CRenderer2D::BeginScene() called outside of BeginFrame()/EndFrame()!")
+    verifyEnginef(!bIsInScene, "CRenderer2D::BeginScene() called while a scene is already active!")
+
+    bIsInScene = true;
+
+    m_SceneDrawContexts.push_back({
+        .FirstQuad = m_QuadCount,
+        .ViewProjectionMatrix = OrthographicCamera.GetViewProjectionMatrix()
+    });
 
     for (std::vector<FQuadVertex>& LayerVertices : m_LayerVertices)
         LayerVertices.clear();
 }
 
+void CRenderer2D::EndScene()
+{
+    verifyEnginef(bIsInScene, "CRenderer2D::EndScene() called without a matching BeginScene()!")
+    if (!bIsInScene)
+        return;
+
+    bIsInScene = false;
+
+    FSceneDrawContext& SceneDrawContext = m_SceneDrawContexts.back();
+    SceneDrawContext.QuadCount = m_QuadCount - SceneDrawContext.FirstQuad;
+
+    // Lower layers first. Each layer already holds its quads in submission order.
+    for (const std::vector<FQuadVertex>& LayerVertices : m_LayerVertices)
+        m_FrameVertices.insert(m_FrameVertices.end(), LayerVertices.begin(), LayerVertices.end());
+}
+
 void CRenderer2D::DrawQuad(uint32 Layer, const glm::mat4& Transform, const glm::vec4& Color)
 {
+    verifyEnginef(bIsInScene, "Failed to draw a quad! DrawQuad() must be called between BeginScene() and EndScene()!")
+    if (!bIsInScene)
+        return;
+
     verifyEnginef(Layer < LayerCount, "Failed to draw a quad! Layer {} is out of range (there are {} layers)!", Layer, LayerCount)
     if (Layer >= LayerCount)
         return;
@@ -83,31 +152,4 @@ void CRenderer2D::DrawRotatedQuad(uint32 Layer, const glm::vec2& Position, const
         glm::scale(glm::mat4(1.0f), { Size.x, Size.y, 1.0f });
 
     DrawQuad(Layer, Transform, Color);
-}
-
-void CRenderer2D::EndFrame()
-{
-    if (m_QuadCount == 0)
-        return;
-
-    // Lower layers first. Each layer already holds its quads in submission order.
-    m_SortedVertices.clear();
-
-    for (const std::vector<FQuadVertex>& LayerVertices : m_LayerVertices)
-        m_SortedVertices.insert(m_SortedVertices.end(), LayerVertices.begin(), LayerVertices.end());
-
-    const uint32 FrameIndex = m_Renderer.GetCurrentFrameIndex();
-
-    const std::shared_ptr<IVertexBuffer>& QuadVertexBuffer = m_QuadVertexBuffers[FrameIndex];
-    QuadVertexBuffer->SetData(m_SortedVertices.data(), m_SortedVertices.size() * sizeof(FQuadVertex));
-
-    const FGlobalUniforms GlobalUniforms = {
-        .ViewProjectionMatrix = m_WorldToClip
-    };
-
-    m_Renderer.BindGraphicsPipeline(*m_Renderer.GetGraphicsPipeline("Renderer2DQuad"));
-    m_Renderer.SetConstants(&GlobalUniforms, sizeof(FGlobalUniforms));
-    m_Renderer.BindVertexBuffer(*QuadVertexBuffer);
-    m_Renderer.BindIndexBuffer(*m_QuadIndexBuffer);
-    m_Renderer.DrawIndexed(m_QuadCount * 6);
 }

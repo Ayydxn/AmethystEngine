@@ -10,7 +10,11 @@ public:
         : CAmethystGame(EngineContext) {}
 
     bool Initialize() override;
+    ETickResult Tick(float DeltaTime) override;
     void Render() override;
 private:
     std::unique_ptr<CRenderer2D> m_Renderer2D;
+
+    COrthographicCamera m_StageCamera;
+    COrthographicCamera m_HUDCamera;
 };

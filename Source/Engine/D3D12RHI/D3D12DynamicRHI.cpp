@@ -110,9 +110,9 @@ void CD3D12DynamicRHI::SetConstants(const void* Data, uint32 SizeInBytes)
         0);
 }
 
-void CD3D12DynamicRHI::DrawIndexed(uint32 IndexCount, uint32 InstanceCount)
+void CD3D12DynamicRHI::DrawIndexed(uint32 IndexCount, uint32 InstanceCount, uint32 FirstIndex)
 {
     const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
 
-    GraphicsCommandList->DrawIndexedInstanced(IndexCount, InstanceCount, 0, 0, 0);
+    GraphicsCommandList->DrawIndexedInstanced(IndexCount, InstanceCount, FirstIndex, 0, 0);
 }

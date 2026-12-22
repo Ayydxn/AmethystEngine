@@ -18,7 +18,7 @@ public:
     void BindVertexBuffer(const IVertexBuffer& VertexBuffer) override;
     void BindIndexBuffer(const IIndexBuffer& IndexBuffer) override;
     void SetConstants(const void* Data, uint32 SizeInBytes) override;
-    void DrawIndexed(uint32 IndexCount, uint32 InstanceCount) override;
+    void DrawIndexed(uint32 IndexCount, uint32 InstanceCount, uint32 FirstIndex) override;
 
     ICommandBuffer& GetCurrentCommandBuffer() override { return m_CommandBuffer; }
     uint32 GetCurrentFrameIndex() const override { return m_FrameIndex; }

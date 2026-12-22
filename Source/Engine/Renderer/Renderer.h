@@ -26,7 +26,7 @@ public:
     void BindVertexBuffer(const IVertexBuffer& VertexBuffer) const;
     void BindIndexBuffer(const IIndexBuffer& IndexBuffer) const;
     void SetConstants(const void* Data, uint32 SizeInBytes) const;
-    void DrawIndexed(uint32 IndexCount, uint32 InstanceCount = 1) const;
+    void DrawIndexed(uint32 IndexCount, uint32 InstanceCount = 1, uint32 FirstIndex = 0) const;
 
     void AddShader(const std::shared_ptr<IShader>& Shader);
 

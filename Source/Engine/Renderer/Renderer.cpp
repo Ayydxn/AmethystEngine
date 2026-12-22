@@ -64,9 +64,9 @@ void CRenderer::SetConstants(const void* Data, uint32 SizeInBytes) const
     m_DynamicRHI.SetConstants(Data, SizeInBytes);
 }
 
-void CRenderer::DrawIndexed(uint32 IndexCount, uint32 InstanceCount) const
+void CRenderer::DrawIndexed(uint32 IndexCount, uint32 InstanceCount, uint32 FirstIndex) const
 {
-    m_DynamicRHI.DrawIndexed(IndexCount, InstanceCount);
+    m_DynamicRHI.DrawIndexed(IndexCount, InstanceCount, FirstIndex);
 }
 
 void CRenderer::AddShader(const std::shared_ptr<IShader>& Shader)

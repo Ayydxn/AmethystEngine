@@ -2,6 +2,7 @@
 
 #include "Renderer.h"
 #include "Renderer2DTypes.h"
+#include "Camera/OrthographicCamera.h"
 #include "RHICore/IndexBuffer.h"
 #include "RHICore/VertexBuffer.h"
 
@@ -15,9 +16,13 @@ public:
     CRenderer2D(const CRenderer2D&) = delete;
     CRenderer2D& operator=(const CRenderer2D&) = delete;
 
-    // WorldToClip maps world space to clip space.
-    void BeginFrame(const glm::mat4& WorldToClip);
+    // Once per frame, around all of the scenes. Nothing is uploaded or drawn until EndFrame().
+    void BeginFrame();
     void EndFrame();
+
+    // Everything drawn between these two is seen through the camera. A later scene is drawn on top of an earlier one.
+    void BeginScene(const COrthographicCamera& OrthographicCamera);
+    void EndScene();
 
     // Draws a colored quad. Transform maps the unit square onto the quad, see QuadCorners in Renderer2DTypes.h. Color is (R, G, B, A) in [0, 1].
     // Quads on a higher layer are drawn on top of quads on a lower one. Within a layer, the quad submitted last is on top.
@@ -30,17 +35,27 @@ public:
     static constexpr uint32 MaxQuadsPerFrame = 10000;
     static constexpr uint32 LayerCount = 16;
 private:
+    // One scene's range of quads within the frame, and the camera to draw it with.
+    struct FSceneDrawContext
+    {
+        uint32 FirstQuad = 0;
+        uint32 QuadCount = 0;
+        glm::mat4 ViewProjectionMatrix = glm::mat4(1.0f);
+    };
+private:
     // The index pattern is the same for every quad, so one buffer covers any frame.
     // Vertices change every frame, and the GPU may still be reading the previous frames' copies, so there's one vertex buffer per frame in flight.
     std::vector<std::shared_ptr<IVertexBuffer>> m_QuadVertexBuffers;
     std::shared_ptr<IIndexBuffer> m_QuadIndexBuffer;
 
     std::array<std::vector<FQuadVertex>, LayerCount> m_LayerVertices;
-    std::vector<FQuadVertex> m_SortedVertices;
+    std::vector<FQuadVertex> m_FrameVertices; // Every finished scene's vertices, in draw order.
+    std::vector<FSceneDrawContext> m_SceneDrawContexts;
 
     CRenderer& m_Renderer;
 
-    glm::mat4 m_WorldToClip = glm::mat4(1.0f);
+    uint32 m_QuadCount = 0; // Counts all quads drawn across the current frame.
 
-    uint32 m_QuadCount = 0;
+    bool bIsInFrame = false;
+    bool bIsInScene = false;
 };
