@@ -1,5 +1,6 @@
 ﻿#include "AmethystPCH.h"
 #include "D3D12VertexBuffer.h"
+#include "D3D12ResourceUtils.h"
 
 CD3D12VertexBuffer::CD3D12VertexBuffer(CD3D12Context& Context, const FVertexBufferDescription& Description)
     : m_Context(Context)
@@ -46,8 +47,10 @@ void CD3D12VertexBuffer::SetData(const void* Data, uint64 SizeInBytes)
     }
     else
     {
-        verifyEnginef(m_Context.UploadBufferData(m_AllocatedBuffer, Data, SizeInBytes, D3D12_BARRIER_ACCESS_VERTEX_BUFFER),
-            "Failed to upload {} bytes into a vertex buffer!", SizeInBytes)
+        const bool bDidBufferUploadSucceed = CD3D12ResourceUtils::UploadBufferDataViaStaging(m_Context.GetDevice(), m_Context.GetMemoryAllocator(),
+            m_AllocatedBuffer, Data, SizeInBytes, D3D12_BARRIER_ACCESS_VERTEX_BUFFER);
+
+        verifyEnginef(bDidBufferUploadSucceed, "Failed to upload {} bytes into a vertex buffer!", SizeInBytes)
     }
 }
 

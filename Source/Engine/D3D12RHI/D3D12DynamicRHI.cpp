@@ -1,6 +1,6 @@
 ﻿#include "AmethystPCH.h"
 #include "D3D12DynamicRHI.h"
-#include "D3D12BarrierUtils.h"
+#include "D3D12ResourceUtils.h"
 #include "D3D12GraphicsPipeline.h"
 #include "D3D12IndexBuffer.h"
 #include "D3D12VertexBuffer.h"
@@ -22,7 +22,7 @@ ERHIFrameStatus CD3D12DynamicRHI::BeginFrame()
 
     ID3D12GraphicsCommandList7* CommandList = m_CommandContext.GetCommandList();
 
-    CD3D12BarrierUtils::TransitionTextureLayout(CommandList, m_SwapChain.GetCurrentBackBuffer(), D3D12_BARRIER_SYNC_NONE,
+    CD3D12ResourceUtils::TransitionTextureLayout(CommandList, m_SwapChain.GetCurrentBackBuffer(), D3D12_BARRIER_SYNC_NONE,
         D3D12_BARRIER_SYNC_RENDER_TARGET, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_ACCESS_RENDER_TARGET,
         D3D12_BARRIER_LAYOUT_PRESENT, D3D12_BARRIER_LAYOUT_RENDER_TARGET);
 
@@ -60,7 +60,7 @@ ERHIFrameStatus CD3D12DynamicRHI::BeginFrame()
 
 bool CD3D12DynamicRHI::EndFrame()
 {
-    CD3D12BarrierUtils::TransitionTextureLayout(m_CommandContext.GetCommandList(), m_SwapChain.GetCurrentBackBuffer(), D3D12_BARRIER_SYNC_RENDER_TARGET,
+    CD3D12ResourceUtils::TransitionTextureLayout(m_CommandContext.GetCommandList(), m_SwapChain.GetCurrentBackBuffer(), D3D12_BARRIER_SYNC_RENDER_TARGET,
     D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_RENDER_TARGET, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_RENDER_TARGET,
     D3D12_BARRIER_LAYOUT_PRESENT);
 

@@ -1,5 +1,6 @@
 ﻿#include "AmethystPCH.h"
 #include "D3D12IndexBuffer.h"
+#include "D3D12ResourceUtils.h"
 
 CD3D12IndexBuffer::CD3D12IndexBuffer(CD3D12Context& Context, const FIndexBufferDescription& Description)
     : m_Context(Context)
@@ -29,8 +30,10 @@ void CD3D12IndexBuffer::SetData(const void* Data, uint64 SizeInBytes)
 {
     verifyEnginef(SizeInBytes <= m_SizeInBytes, "Attempted to write {} bytes into an index buffer only {} bytes large!", SizeInBytes, m_SizeInBytes)
 
-    verifyEnginef(m_Context.UploadBufferData(m_AllocatedBuffer, Data, SizeInBytes, D3D12_BARRIER_ACCESS_INDEX_BUFFER),
-        "Failed to upload {} bytes into an index buffer!", SizeInBytes)
+    const bool bDidBufferUploadSucceed = CD3D12ResourceUtils::UploadBufferDataViaStaging(m_Context.GetDevice(), m_Context.GetMemoryAllocator(), m_AllocatedBuffer,
+        Data, SizeInBytes, D3D12_BARRIER_ACCESS_INDEX_BUFFER);
+
+    verifyEnginef(bDidBufferUploadSucceed, "Failed to upload {} bytes into an index buffer!", SizeInBytes)
 }
 
 D3D12_INDEX_BUFFER_VIEW CD3D12IndexBuffer::GetView() const

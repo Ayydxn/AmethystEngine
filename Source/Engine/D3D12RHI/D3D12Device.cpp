@@ -266,12 +266,24 @@ bool CD3D12Device::Initialize(IDXGIFactory6* DXGIFactory, bool bEnableValidation
     if (!m_GraphicsQueue.Initialize(m_Device.Get(), D3D12_COMMAND_LIST_TYPE_DIRECT, L"Graphics Queue"))
         return false;
 
+    if (!D3D12_CHECK(m_Device->CreateCommandAllocator(D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS(&m_ImmediateCommandAllocator))))
+        return false;
+
+    if (!D3D12_CHECK(m_Device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_ImmediateCommandList))))
+        return false;
+
+    m_ImmediateCommandAllocator->SetName(L"Immediate Command Allocator");
+    m_ImmediateCommandList->SetName(L"Immediate Command List");
+
     return true;
 }
 
 void CD3D12Device::Destroy()
 {
     m_GraphicsQueue.Destroy();
+
+    m_ImmediateCommandList.Reset();
+    m_ImmediateCommandAllocator.Reset();
 
     #ifndef AMETHYST_BUILD_DISTRIBUTION
         {
@@ -290,6 +302,29 @@ void CD3D12Device::Destroy()
 
     m_Device.Reset();
     m_Adapter.Reset();
+}
+
+bool CD3D12Device::ImmediateSubmit(const std::function<void(ID3D12GraphicsCommandList7*)>& CommandRecordingFunction)
+{
+    // The previous call waited for the GPU to finish, so the allocator and the list are free to reuse.
+    if (!D3D12_CHECK(m_ImmediateCommandAllocator->Reset()))
+        return false;
+
+    if (!D3D12_CHECK(m_ImmediateCommandList->Reset(m_ImmediateCommandAllocator.Get(), nullptr)))
+        return false;
+
+    CommandRecordingFunction(m_ImmediateCommandList.Get());
+
+    if (!D3D12_CHECK(m_ImmediateCommandList->Close()))
+        return false;
+
+    ID3D12CommandList* CommandLists[] = { m_ImmediateCommandList.Get() };
+    m_GraphicsQueue.ExecuteCommandLists(1, CommandLists);
+
+    // The fence is shared with the frame submissions, so this also waits for any frames still in flight that were submitted before this.
+    m_GraphicsQueue.WaitForFenceValue(m_GraphicsQueue.Signal());
+
+    return true;
 }
 
 void CD3D12Device::WaitIdle()

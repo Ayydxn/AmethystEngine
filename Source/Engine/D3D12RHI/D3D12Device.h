@@ -38,6 +38,7 @@ public:
     bool Initialize(IDXGIFactory6* DXGIFactory, bool bEnableValidationLayers);
     void Destroy();
 
+    bool ImmediateSubmit(const std::function<void(ID3D12GraphicsCommandList7*)>& CommandRecordingFunction);
     void WaitIdle();
 
     IDXGIAdapter4* GetAdapter() const { return m_Adapter.Get(); }
@@ -51,6 +52,8 @@ private:
 private:
     Microsoft::WRL::ComPtr<IDXGIAdapter4> m_Adapter;
     Microsoft::WRL::ComPtr<ID3D12Device10> m_Device;
+    Microsoft::WRL::ComPtr<ID3D12CommandAllocator> m_ImmediateCommandAllocator;
+    Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList7> m_ImmediateCommandList;
 
     // Only populated when the debug layer is active and the system supports ID3D12InfoQueue1.
     Microsoft::WRL::ComPtr<ID3D12InfoQueue1> m_InfoQueue1;

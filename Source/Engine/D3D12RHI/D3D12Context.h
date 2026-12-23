@@ -24,15 +24,6 @@ public:
 
     EPixelFormat GetBackBufferFormat() const override;
 
-    // Records commands into a one-off command list, submits it on the graphics queue and blocks until the GPU has finished running it.
-    // This is for load-time work like buffer uploads. It stalls the CPU, so it isn't something to call every frame.
-    bool ImmediateSubmit(const std::function<void(ID3D12GraphicsCommandList7*)>& RecordCommands);
-
-    // Copies Data into the start of a DEFAULT heap buffer by way of a temporary staging buffer, and blocks until the copy has finished.
-    // RestingAccess is how the buffer is read outside of uploads.
-    // The buffer has to be in that access before and gets left in it afterward, which is what lets this work both for the first upload and for later ones.
-    bool UploadBufferData(FAllocatedD3D12Buffer& DestinationBuffer, const void* Data, uint64 SizeInBytes, D3D12_BARRIER_ACCESS RestingAccess);
-
     const FRHIConfig& GetConfig() const { return m_RHIConfig; }
     IDXGIFactory6* GetDXGIFactory() const { return m_DXGIFactory.Get(); }
     ID3D12DescriptorHeap* GetResourceDescriptorHeap() const { return m_ResourceDescriptorHeap.Get(); }
@@ -61,10 +52,6 @@ private:
     Microsoft::WRL::ComPtr<IDXGIFactory6> m_DXGIFactory;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_ResourceDescriptorHeap;
     Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_SamplerDescriptorHeap;
-
-    // Used by ImmediateSubmit(). Safe to reuse every call since each call waits for the GPU to finish with them.
-    Microsoft::WRL::ComPtr<ID3D12CommandAllocator> m_ImmediateCommandAllocator;
-    Microsoft::WRL::ComPtr<ID3D12GraphicsCommandList7> m_ImmediateCommandList;
 
     std::unique_ptr<CD3D12Device> m_Device;
     std::unique_ptr<CD3D12MemoryAllocator> m_MemoryAllocator;

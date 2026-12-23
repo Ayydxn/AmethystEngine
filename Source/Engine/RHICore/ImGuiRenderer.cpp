@@ -21,7 +21,6 @@ void IImGuiRenderer::CreateContext()
     ImGuiConfig.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
     ImGuiConfig.ConfigFlags |= ImGuiConfigFlags_NavEnableGamepad;
     ImGuiConfig.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
-    ImGuiConfig.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
     ImGuiConfig.ConfigWindowsMoveFromTitleBarOnly = true;
 
     // Setup fonts
