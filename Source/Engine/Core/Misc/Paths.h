@@ -19,6 +19,7 @@ public:
     static const std::filesystem::path& GetShadersDirectory();
     static std::filesystem::path GetShaderCacheDirectory(ERHIBackend RHIBackend);
     static const std::filesystem::path& GetShaderCacheDirectory();
+    static const std::filesystem::path& GetTextureCacheDirectory();
 private:
     static std::filesystem::path ResolveAssetsDirectory(const CCommandLine& CommandLine, const std::filesystem::path& ExecutableDirectory);
     static std::filesystem::path ResolveGameDirectory(const CCommandLine& CommandLine);
@@ -31,6 +32,7 @@ private:
     inline static std::filesystem::path m_AssetsDirectory = "";
     inline static std::filesystem::path m_ShadersDirectory = "";
     inline static std::filesystem::path m_ShaderCacheDirectory = "";
+    inline static std::filesystem::path m_TextureCacheDirectory = "";
 
     inline static bool bIsInitialized = false;
 };

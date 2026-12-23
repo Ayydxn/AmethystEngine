@@ -33,6 +33,7 @@ void CPaths::Initialize(const CCommandLine& CommandLine)
     m_GameDirectory = ResolveGameDirectory(CommandLine);
     m_LogsDirectory = m_GameDirectory / "Logs";
     m_ShaderCacheDirectory = m_GameDirectory / "ShaderCache";
+    m_TextureCacheDirectory = m_GameDirectory / "TextureCache";
 
     m_AssetsDirectory = ResolveAssetsDirectory(CommandLine, ExecutableDirectory);
     m_ShadersDirectory = m_AssetsDirectory / "Shaders";
@@ -90,6 +91,13 @@ const std::filesystem::path& CPaths::GetShaderCacheDirectory()
     verifyEngine(bIsInitialized)
 
     return m_ShaderCacheDirectory;
+}
+
+const std::filesystem::path& CPaths::GetTextureCacheDirectory()
+{
+    verifyEngine(bIsInitialized)
+
+    return m_TextureCacheDirectory;
 }
 
 std::filesystem::path CPaths::ResolveAssetsDirectory(const CCommandLine& CommandLine, const std::filesystem::path& ExecutableDirectory)

@@ -258,10 +258,11 @@ Register("D3D12 Memory Allocator", {
 
 Register("Slang", {
     IncludePaths = { ThirdPartyFolder .. "Slang/Include" },
+
     Platforms = {
         Windows = {
             LibraryPaths = { ThirdPartyFolder .. "Slang/Lib/Win64" },
-            Links = { ThirdPartyFolder .. "Slang/Lib/Win64/slang.lib" },
+            Links = { ThirdPartyFolder .. "Slang/Lib/Win64/slang.lib" }
         }
     }
 })
@@ -276,6 +277,21 @@ Register("ImGui", {
     -- Intended for dependents since we need to link against the ImGui project and not some sort of static library.
     -- Same thing applies for any other dependency like it.
     Links = { "ImGui" }
+})
+
+Register("stb_image", {
+    IncludePaths = { ThirdPartyFolder .. "stb_image" }
+})
+
+Register("KTX2", {
+    IncludePaths = { ThirdPartyFolder .. "KTX2/Include" },
+
+    Platforms = {
+        Windows = {
+            LibraryPaths = { ThirdPartyFolder .. "KTX2/Lib/Win64" },
+            Links = { ThirdPartyFolder .. "KTX2/Lib/Win64/ktx.lib" }
+        }
+    }
 })
 
 ListDependencies()
