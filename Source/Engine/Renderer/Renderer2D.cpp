@@ -33,6 +33,11 @@ CRenderer2D::CRenderer2D(CRenderer& Renderer)
     }
 
     m_FrameVertices.reserve(static_cast<size_t>(MaxQuadsPerFrame) * 4);
+
+    constexpr uint8 WhiteTextureData[4] = { 255, 255, 255, 255 };
+
+    m_WhiteTexture = CreateTexture(m_Renderer.GetRHIBackend(), m_Renderer.GetRHIContext(), { .DebugName = "Renderer2D - White" }, WhiteTextureData);
+    verifyEnginef(m_WhiteTexture, "Failed to create the white texture for Renderer2D!")
 }
 
 void CRenderer2D::BeginFrame()
@@ -111,30 +116,7 @@ void CRenderer2D::EndScene()
 
 void CRenderer2D::DrawQuad(uint32 Layer, const glm::mat4& Transform, const glm::vec4& Color)
 {
-    verifyEnginef(bIsInScene, "Failed to draw a quad! DrawQuad() must be called between BeginScene() and EndScene()!")
-    if (!bIsInScene)
-        return;
-
-    verifyEnginef(Layer < LayerCount, "Failed to draw a quad! Layer {} is out of range (there are {} layers)!", Layer, LayerCount)
-    if (Layer >= LayerCount)
-        return;
-
-    verifyEnginef(m_QuadCount < MaxQuadsPerFrame, "Failed to draw a quad! More than {} quads were submitted in a single frame!", MaxQuadsPerFrame)
-    if (m_QuadCount >= MaxQuadsPerFrame)
-        return;
-
-    std::vector<FQuadVertex>& LayerVertices = m_LayerVertices[Layer];
-
-    for (const glm::vec2& QuadCorner : QuadCorners)
-    {
-        FQuadVertex QuadVertex;
-        QuadVertex.Position = glm::vec3(Transform * glm::vec4(QuadCorner, 0.0f, 1.0f));
-        QuadVertex.Color = Color;
-
-        LayerVertices.push_back(QuadVertex);
-    }
-
-    m_QuadCount++;
+    SubmitQuad(Layer, Transform, Color, *m_WhiteTexture, { 0.0f, 0.0f }, { 1.0f, 1.0f });
 }
 
 void CRenderer2D::DrawQuad(uint32 Layer, const glm::vec2& Position, const glm::vec2& Size, const glm::vec4& Color)
@@ -152,4 +134,71 @@ void CRenderer2D::DrawRotatedQuad(uint32 Layer, const glm::vec2& Position, const
         glm::scale(glm::mat4(1.0f), { Size.x, Size.y, 1.0f });
 
     DrawQuad(Layer, Transform, Color);
+}
+
+void CRenderer2D::DrawTexturedQuad(uint32 Layer, const glm::mat4& Transform, const std::shared_ptr<ITexture>& Texture, const FTextureRegion& Region,
+    const glm::vec4& Tint)
+{
+    verifyEnginef(Texture, "Failed to draw a textured quad! The texture is null!")
+    if (!Texture)
+        return;
+
+    const glm::vec2 TextureSize(static_cast<float>(Texture->GetWidth()), static_cast<float>(Texture->GetHeight()));
+
+    glm::vec2 PixelMin(Region.X, Region.Y);
+    glm::vec2 PixelSize(Region.Width, Region.Height);
+
+    // The content size leaves out any padding the import added.
+    if (PixelSize.x == 0.0f || PixelSize.y == 0.0f)
+    {
+        PixelMin = { 0.0f, 0.0f };
+        PixelSize = { static_cast<float>(Texture->GetContentWidth()), static_cast<float>(Texture->GetContentHeight()) };
+    }
+
+    if (m_FrameTextures.empty() || m_FrameTextures.back() != Texture)
+        m_FrameTextures.push_back(Texture);
+
+    SubmitQuad(Layer, Transform, Tint, *Texture, PixelMin / TextureSize, (PixelMin + PixelSize) / TextureSize);
+}
+
+void CRenderer2D::DrawTexturedQuad(uint32 Layer, const glm::vec2& Position, const glm::vec2& Size, const std::shared_ptr<ITexture>& Texture,
+    const FTextureRegion& Region, const glm::vec4& Tint)
+{
+    const glm::mat4 Transform = glm::translate(glm::mat4(1.0f), { Position.x, Position.y, 0.0f }) *
+        glm::scale(glm::mat4(1.0f), { Size.x, Size.y, 1.0f });
+
+    DrawTexturedQuad(Layer, Transform, Texture, Region, Tint);
+}
+
+void CRenderer2D::SubmitQuad(uint32 Layer, const glm::mat4& Transform, const glm::vec4& Color, const ITexture& Texture, const glm::vec2& UVMin,
+    const glm::vec2& UVMax)
+{
+    verifyEnginef(bIsInScene, "Failed to draw a quad! DrawQuad() must be called between BeginScene() and EndScene()!")
+    if (!bIsInScene)
+        return;
+
+    verifyEnginef(Layer < LayerCount, "Failed to draw a quad! Layer {} is out of range (there are {} layers)!", Layer, LayerCount)
+    if (Layer >= LayerCount)
+        return;
+
+    verifyEnginef(m_QuadCount < MaxQuadsPerFrame, "Failed to draw a quad! More than {} quads were submitted in a single frame!", MaxQuadsPerFrame)
+    if (m_QuadCount >= MaxQuadsPerFrame)
+        return;
+
+    std::vector<FQuadVertex>& LayerVertices = m_LayerVertices[Layer];
+
+    const uint32 TextureData = Texture.GetDescriptorIndex() | (Texture.GetFilter() == ETextureFilter::Nearest ? NearestSamplingBit : 0u);
+
+    for (const glm::vec2& QuadCorner : QuadCorners)
+    {
+        FQuadVertex QuadVertex;
+        QuadVertex.Position = glm::vec3(Transform * glm::vec4(QuadCorner, 0.0f, 1.0f));
+        QuadVertex.Color = Color;
+        QuadVertex.TextureCoords = UVMin + QuadCorner * (UVMax - UVMin);
+        QuadVertex.TextureData = TextureData;
+
+        LayerVertices.push_back(QuadVertex);
+    }
+
+    m_QuadCount++;
 }
