@@ -3,6 +3,8 @@
 #include "D3D12Device.h"
 #include "D3D12MemoryAllocator.h"
 
+#include <span>
+
 class CD3D12ResourceUtils
 {
 public:
@@ -17,4 +19,7 @@ public:
     // The buffer has to be in that access before and gets left in it afterward, which is what lets this work both for the first upload and for later ones.
     static bool UploadBufferDataViaStaging(CD3D12Device& Device, const CD3D12MemoryAllocator& MemoryAllocator, FAllocatedD3D12Buffer& DestinationBuffer,
         const void* Data, uint64 SizeInBytes, D3D12_BARRIER_ACCESS AfterBarrierAccess);
+
+    static bool UploadTextureData(CD3D12Device& Device, const CD3D12MemoryAllocator& MemoryAllocator, const FAllocatedD3D12Texture& DestinationTexture,
+        std::span<const uint8> Data);
 };

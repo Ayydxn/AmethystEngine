@@ -38,8 +38,7 @@ void CD3D12ResourceUtils::TransitionTextureLayout(ID3D12GraphicsCommandList7* Co
     TextureBarrier.Subresources.IndexOrFirstMipLevel = 0xFFFFFFFF;
     TextureBarrier.Subresources.NumMipLevels = 0;
 
-    // Barriers are submitted in groups, and every barrier in a group has to be the same type (texture, buffer or global).
-    D3D12_BARRIER_GROUP BarrierGroup = {};
+    D3D12_BARRIER_GROUP BarrierGroup;
     BarrierGroup.Type = D3D12_BARRIER_TYPE_TEXTURE;
     BarrierGroup.NumBarriers = 1;
     BarrierGroup.pTextureBarriers = &TextureBarrier;
@@ -80,6 +79,70 @@ bool CD3D12ResourceUtils::UploadBufferDataViaStaging(CD3D12Device& Device, const
 
     DestinationBuffer.BarrierSync = D3D12_BARRIER_SYNC_DRAW;
     DestinationBuffer.BarrierAccess = AfterBarrierAccess;
+
+    MemoryAllocator.DestroyBuffer(StagingBuffer);
+
+    return bDidUploadSucceed;
+}
+
+bool CD3D12ResourceUtils::UploadTextureData(CD3D12Device& Device, const CD3D12MemoryAllocator& MemoryAllocator, const FAllocatedD3D12Texture& DestinationTexture,
+    std::span<const uint8> Data)
+{
+    const D3D12_RESOURCE_DESC TextureDescription = DestinationTexture.Resource->GetDesc();
+
+    D3D12_PLACED_SUBRESOURCE_FOOTPRINT Footprint = {};
+    UINT RowCount = 0;
+    UINT64 RowSizeInBytes = 0;
+    UINT64 StagingSizeInBytes = 0;
+
+    Device.GetHandle()->GetCopyableFootprints(&TextureDescription, 0, 1, 0, &Footprint, &RowCount, &RowSizeInBytes,
+        &StagingSizeInBytes);
+
+    if (Data.size() != RowSizeInBytes * RowCount)
+    {
+        ENGINE_LOG_ERROR_TAG("D3D12RHI", "Texture data is {} bytes, but the texture needs exactly {} bytes!", Data.size(), RowSizeInBytes * RowCount);
+        return false;
+    }
+
+    FD3D12BufferAllocationInfo StagingBufferAllocationInfo = {};
+    StagingBufferAllocationInfo.SizeInBytes = StagingSizeInBytes;
+    StagingBufferAllocationInfo.HeapType = D3D12_HEAP_TYPE_UPLOAD;
+    StagingBufferAllocationInfo.bIsMappedPersistently = true;
+    StagingBufferAllocationInfo.DebugName = "Texture Staging Buffer";
+
+    FAllocatedD3D12Buffer StagingBuffer = MemoryAllocator.AllocateBuffer(StagingBufferAllocationInfo);
+    if (!StagingBuffer.Resource)
+        return false;
+
+    for (UINT Row = 0; Row < RowCount; Row++)
+    {
+        memcpy(static_cast<uint8*>(StagingBuffer.MappedData) + Footprint.Offset + static_cast<size_t>(Row) * Footprint.Footprint.RowPitch,
+            Data.data() + static_cast<size_t>(Row) * RowSizeInBytes, RowSizeInBytes);
+    }
+
+    const bool bDidUploadSucceed = Device.ImmediateSubmit([&](ID3D12GraphicsCommandList7* GraphicsCommandList)
+    {
+        // Waits for earlier draws that are still sampling the texture before it gets written over.
+        TransitionTextureLayout(GraphicsCommandList, DestinationTexture.Resource, D3D12_BARRIER_SYNC_PIXEL_SHADING, D3D12_BARRIER_SYNC_COPY,
+            D3D12_BARRIER_ACCESS_SHADER_RESOURCE, D3D12_BARRIER_ACCESS_COPY_DEST, D3D12_BARRIER_LAYOUT_SHADER_RESOURCE,
+            D3D12_BARRIER_LAYOUT_COPY_DEST);
+
+        D3D12_TEXTURE_COPY_LOCATION TextureCopyDestination;
+        TextureCopyDestination.pResource = DestinationTexture.Resource;
+        TextureCopyDestination.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+        TextureCopyDestination.SubresourceIndex = 0;
+
+        D3D12_TEXTURE_COPY_LOCATION TextureCopySource;
+        TextureCopySource.pResource = StagingBuffer.Resource;
+        TextureCopySource.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+        TextureCopySource.PlacedFootprint = Footprint;
+
+        GraphicsCommandList->CopyTextureRegion(&TextureCopyDestination, 0, 0, 0, &TextureCopySource, nullptr);
+
+        TransitionTextureLayout(GraphicsCommandList, DestinationTexture.Resource, D3D12_BARRIER_SYNC_COPY, D3D12_BARRIER_SYNC_PIXEL_SHADING,
+            D3D12_BARRIER_ACCESS_COPY_DEST, D3D12_BARRIER_ACCESS_SHADER_RESOURCE, D3D12_BARRIER_LAYOUT_COPY_DEST,
+            D3D12_BARRIER_LAYOUT_SHADER_RESOURCE);
+    });
 
     MemoryAllocator.DestroyBuffer(StagingBuffer);
 

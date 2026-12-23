@@ -29,6 +29,10 @@ public:
     static constexpr uint32 GlobalConstantBufferRegister = 0;
     static constexpr uint32 RootConstantsRegister = 1;
 
+    // Static samplers, both clamping. They don't count towards the root signature's size.
+    static constexpr uint32 LinearSamplerRegister = 0;  // s0
+    static constexpr uint32 NearestSamplerRegister = 1; // s1
+
     // The size of the root constants block in 32-bit values. This is the D3D12 counterpart of Vulkan's push constants.
     static constexpr uint32 RootConstantDWordCount = 16;
 private:

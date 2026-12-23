@@ -18,6 +18,14 @@ struct FAllocatedD3D12Buffer
     D3D12_BARRIER_ACCESS BarrierAccess = D3D12_BARRIER_ACCESS_COMMON;
 };
 
+struct FAllocatedD3D12Texture
+{
+    D3D12MA::Allocation* Allocation = nullptr;
+
+    // Same thing as FAllocatedD3D12Buffer. We don't actually own this, and it gets destroyed with the allocation when we destroy that.
+    ID3D12Resource* Resource = nullptr;
+};
+
 struct FD3D12BufferAllocationInfo
 {
     uint64 SizeInBytes = 0;
@@ -28,8 +36,15 @@ struct FD3D12BufferAllocationInfo
     // D3D12 is fine with a resource staying mapped for its entire life, so there's no need to map and unmap around every write like we would need to in something like Vulkan.
     bool bIsMappedPersistently = false;
 
-    // Shows up in the debug layer's messages and in graphics debuggers.
-    // Only needs to stay valid for the duration of the AllocateBuffer() call.
+    std::string_view DebugName;
+};
+
+struct FD3D12TextureAllocationInfo
+{
+    uint32 Width = 0;
+    uint32 Height = 0;
+    DXGI_FORMAT Format = DXGI_FORMAT_UNKNOWN;
+
     std::string_view DebugName;
 };
 
@@ -41,6 +56,9 @@ public:
 
     FAllocatedD3D12Buffer AllocateBuffer(const FD3D12BufferAllocationInfo& BufferAllocationInfo) const;
     void DestroyBuffer(FAllocatedD3D12Buffer& AllocatedBuffer) const;
+
+    FAllocatedD3D12Texture AllocateTexture(const FD3D12TextureAllocationInfo& TextureAllocationInfo) const;
+    void DestroyTexture(FAllocatedD3D12Texture& AllocatedTexture) const;
 private:
     D3D12MA::Allocator* m_Allocator = nullptr;
 };

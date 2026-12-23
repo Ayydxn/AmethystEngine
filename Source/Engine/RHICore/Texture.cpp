@@ -1,6 +1,10 @@
 ﻿#include "AmethystPCH.h"
 #include "Texture.h"
 
+#ifdef AMETHYST_PLATFORM_WIN64
+    #include "D3D12RHI/D3D12Texture.h"
+#endif
+
 uint64 GetTextureRowPitch(const ETextureFormat Format, const uint32 Width)
 {
     switch (Format)
@@ -24,14 +28,22 @@ uint64 GetTextureDataSize(const ETextureFormat Format, const uint32 Width, const
     return GetTextureRowPitch(Format, Width) * GetTextureRowCount(Format, Height);
 }
 
-// TODO: (Ayydxn) Implement DirectX 12 branch
 std::shared_ptr<ITexture> CreateTexture(ERHIBackend RHIBackend, IRHIContext& RHIContext, const FTextureDescription& Description, std::span<const uint8> InitialData)
 {
     switch (RHIBackend)
     {
         case ERHIBackend::Vulkan: verifyEnginef(false, "Failed to create a texture! Vulkan isn't supported!") break;
-        case ERHIBackend::Direct3D11: verifyEnginef(false, "Failed to create a texture! DirectX 11 isn't supported!") break;
-        case ERHIBackend::Direct3D12: verifyEnginef(false, "Failed to create a texture! DirectX 12 isn't supported!") break;
+
+        #ifdef AMETHYST_PLATFORM_WIN64
+            case ERHIBackend::Direct3D11: verifyEnginef(false, "Failed to create a texture! DirectX 11 isn't supported!") break;
+
+            case ERHIBackend::Direct3D12:
+            {
+                auto& D3D12Context = dynamic_cast<CD3D12Context&>(RHIContext);
+
+                return std::make_shared<CD3D12Texture>(D3D12Context, Description, InitialData);
+            }
+        #endif
         case ERHIBackend::Metal: verifyEnginef(false, "Failed to create a texture! Metal isn't supported!") break;
     }
 

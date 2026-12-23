@@ -101,3 +101,47 @@ void CD3D12MemoryAllocator::DestroyBuffer(FAllocatedD3D12Buffer& AllocatedBuffer
     // Don't leave behind pointers that point into freed memory.
     AllocatedBuffer = {};
 }
+
+FAllocatedD3D12Texture CD3D12MemoryAllocator::AllocateTexture(const FD3D12TextureAllocationInfo& TextureAllocationInfo) const
+{
+    verifyEnginef(m_Allocator, "Failed to allocate a texture! The D3D12 memory allocator isn't initialized!")
+
+    D3D12_RESOURCE_DESC1 TextureResourceDescription = {};
+    TextureResourceDescription.Dimension = D3D12_RESOURCE_DIMENSION_TEXTURE2D;
+    TextureResourceDescription.Width = TextureAllocationInfo.Width;
+    TextureResourceDescription.Height = TextureAllocationInfo.Height;
+    TextureResourceDescription.DepthOrArraySize = 1;
+    TextureResourceDescription.MipLevels = 1;
+    TextureResourceDescription.Format = TextureAllocationInfo.Format;
+    TextureResourceDescription.SampleDesc.Count = 1;
+    TextureResourceDescription.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
+
+    D3D12MA::ALLOCATION_DESC TextureAllocationDescription = {};
+    TextureAllocationDescription.HeapType = D3D12_HEAP_TYPE_DEFAULT;
+
+    FAllocatedD3D12Texture AllocatedTexture;
+
+    if (!D3D12_CHECK(m_Allocator->CreateResource3(&TextureAllocationDescription, &TextureResourceDescription, D3D12_BARRIER_LAYOUT_SHADER_RESOURCE,
+        nullptr, 0, nullptr, &AllocatedTexture.Allocation, IID_NULL, nullptr)))
+    {
+        return {};
+    }
+
+    AllocatedTexture.Resource = AllocatedTexture.Allocation->GetResource();
+
+    if (!TextureAllocationInfo.DebugName.empty())
+    {
+        AllocatedTexture.Resource->SetPrivateData(WKPDID_D3DDebugObjectName, static_cast<UINT>(TextureAllocationInfo.DebugName.size()),
+            TextureAllocationInfo.DebugName.data());
+    }
+
+    return AllocatedTexture;
+}
+
+void CD3D12MemoryAllocator::DestroyTexture(FAllocatedD3D12Texture& AllocatedTexture) const
+{
+    if (AllocatedTexture.Allocation)
+        AllocatedTexture.Allocation->Release();
+
+    AllocatedTexture = {};
+}

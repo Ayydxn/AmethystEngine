@@ -29,8 +29,13 @@ void CD3D12DescriptorAllocator::Allocate(D3D12_CPU_DESCRIPTOR_HANDLE* OutCPUDesc
     OutGPUDescriptorHandle->ptr = m_GPUStart.ptr + static_cast<UINT64>(Slot) * m_DescriptorSize;
 }
 
-void CD3D12DescriptorAllocator::Free(D3D12_CPU_DESCRIPTOR_HANDLE CPUHandle)
+void CD3D12DescriptorAllocator::Free(D3D12_CPU_DESCRIPTOR_HANDLE CPUDescriptorHandle)
 {
     // The GPU must be done with the descriptor, since its slot can be handed out again right away.
-    m_FreeSlots.push_back(static_cast<uint32>((CPUHandle.ptr - m_CPUStart.ptr) / m_DescriptorSize));
+    m_FreeSlots.push_back(GetDescriptorIndex(CPUDescriptorHandle));
+}
+
+uint32 CD3D12DescriptorAllocator::GetDescriptorIndex(D3D12_CPU_DESCRIPTOR_HANDLE CPUDescriptorHandle) const
+{
+    return static_cast<uint32>((CPUDescriptorHandle.ptr - m_CPUStart.ptr) / m_DescriptorSize);
 }

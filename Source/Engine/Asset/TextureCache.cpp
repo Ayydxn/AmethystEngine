@@ -142,7 +142,8 @@ std::vector<uint8> CTextureCache::Encode(const FTextureData& PaddedTextureData, 
     // libktx writes the file itself, so none of its memory or callbacks touch our code.
     std::error_code Error;
     const std::filesystem::path ScratchFilepath = std::filesystem::temp_directory_path(Error)
-        / ("Amethyst-" + std::to_string(SourceHash) + "-" + std::to_string(std::hash<std::thread::id>{}(std::this_thread::get_id())) + ".ktx2");
+        / ("Amethyst-" + std::to_string(SourceHash) + "-" + std::to_string(std::hash<std::thread::id>{}(std::this_thread::get_id())) + "." +
+            TEXTURE_CACHE_FILE_EXTENSION);
 
     const std::u8string ScratchPathUTF8 = ScratchFilepath.u8string(); // libktx expects UTF-8 paths
 

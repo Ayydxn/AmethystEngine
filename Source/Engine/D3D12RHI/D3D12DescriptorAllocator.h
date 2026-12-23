@@ -6,14 +6,16 @@
 
 #include <vector>
 
-// Hands out single slots from a shader-visible CBV/SRV/UAV (or sampler) heap. It doesn't own the heap.
+// Hands out single slots from provided a shader-visible CBV/SRV/UAV (or sampler) heap. It doesn't take ownership of the heap.
 class CD3D12DescriptorAllocator
 {
 public:
     void Initialize(ID3D12Device* Device, ID3D12DescriptorHeap* DescriptorHeap);
 
     void Allocate(D3D12_CPU_DESCRIPTOR_HANDLE* OutCPUDescriptorHandle, D3D12_GPU_DESCRIPTOR_HANDLE* OutGPUDescriptorHandle);
-    void Free(D3D12_CPU_DESCRIPTOR_HANDLE CPUHandle);
+    void Free(D3D12_CPU_DESCRIPTOR_HANDLE CPUDescriptorHandle);
+
+    uint32 GetDescriptorIndex(D3D12_CPU_DESCRIPTOR_HANDLE CPUDescriptorHandle) const;
 private:
     std::vector<uint32> m_FreeSlots;
 
