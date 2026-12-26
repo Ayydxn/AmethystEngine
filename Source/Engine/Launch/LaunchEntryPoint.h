@@ -20,7 +20,7 @@ int32 WINAPI WinMain(HINSTANCE hInstance, HINSTANCE hPreviousInstance, PSTR lpCo
 
 int main(int ArgumentCount, char** Arguments)
 {
-    return GuardedMain(Arguments, ArgumentCount);
+    return GuardedMain(Arguments, ArgumentCount, &CreateGameInstance);
 }
 
 #endif

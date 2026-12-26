@@ -22,4 +22,5 @@ Makefile
 .idea/
 
 # Misc
+/Assets/Funkin/
 Logs/

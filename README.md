@@ -25,14 +25,13 @@ You can report any bugs or issues you come across using the [issue tracker](http
 
 Please note that while the issue tracker is open to feature requests, development is and will be primarily focused on platform/hardware compatibility, performance, completing unfinished features, fixing bugs, etc.
 
+## 🤝 Contributing
+
+Before submitting a pull request, please read the [contribution guidelines](CONTRIBUTING.md). While I thank you for wanting to give a hand with this project, I want to hold the project and its code to a high standard and I hope you would also.
+
 ## 🛠 Building From Sources
 
-I'll write a detailed document about doing this eventually. However, this is all you need to now since the game is currently only supported on Windows:
-
-1. Make sure you have Git and the Visual Studio 2026 toolchain installed.
-2. Clone the repository
-3. Run `GenerateProjectFiles.bat`
-4. Open the generated Visual Studio solution and build the game!
+For instructions on how to build the project from its source code, please refer to the dedicated [building documentation](Docs/Building.md). 
 
 ## 📃 License
 

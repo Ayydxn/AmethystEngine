@@ -171,9 +171,9 @@ bool CInputSystem::GetAction(const std::string& ActionName) const
         {
             switch (Trigger)
             {
-                case EInputActionTrigger::Pressed:  bTriggered = IsKeyDown(Key); break;
-                case EInputActionTrigger::Released: bTriggered = IsKeyUp(Key); break;
-                case EInputActionTrigger::Held:     bTriggered = IsKeyHeld(Key); break;
+                case EInputActionTrigger::Pressed:  bTriggered = IsKeyDown(Key) || IsMouseButtonDown(Key); break;
+                case EInputActionTrigger::Released: bTriggered = IsKeyUp(Key) || IsMouseButtonUp(Key); break;
+                case EInputActionTrigger::Held:     bTriggered = IsKeyHeld(Key) || IsMouseButtonHeld(Key); break;
             }
         }
         else

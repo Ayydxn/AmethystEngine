@@ -4,7 +4,7 @@
 
 #define AMETHYST_DEBUGBREAK() *reinterpret_cast<int32*>(3) = 13
 
-#ifdef AMETHYST_BUILD_DEBUG
+#ifndef AMETHYST_BUILD_DISTRIBUTION
     #define AMETHYST_ENABLE_ASSERTIONS
 #endif
 
@@ -34,8 +34,8 @@
     #define assertEngine(Condition) do { (void)(Condition); } while (false);
     #define assertGame(Condition) do { (void)(Condition); } while (false);
 
-    #define assertEnginef(Condition, Message, ...);
-    #define assertGamef(Condition, Message, ...);
+    #define assertEnginef(Condition, Message, ...) do { (void)(Condition); } while (false);
+    #define assertGamef(Condition, Message, ...) do { (void)(Condition); } while (false);
 #endif
 
 #ifdef AMETHYST_ENABLE_VERIFIES
