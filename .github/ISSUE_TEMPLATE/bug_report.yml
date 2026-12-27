@@ -1,0 +1,83 @@
+name: Bug Report
+description: Report bugs and other unexpected behavior
+labels:
+  - bug
+  - triage
+body:
+  - type: markdown
+    attributes:
+      value: >
+        # Important Information
+
+        Thanks for wanting to report whatever bug you found and helping us improve the project!
+        However, before that, please ensure that you read and agree to the following:
+  - type: checkboxes
+    id: pre-submission-checklist
+    attributes:
+      label: Pre-Submission Checklist
+      options:
+        - label: I have searched the issue tracker and this hasn't already been reported.
+          required: true
+        - label: I have determined and can properly explain the exact steps required to reproduce this issue.
+          required: true
+  - type: dropdown
+    id: affected-area
+    attributes:
+      label: Affected Area
+      description: What area of the codebase does this affect?
+      options:
+        - Amethyst Engine
+        - The Friday Night Funkin' Game
+        - Build System
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      description: Which platform did you observe this on?
+      default: 0
+      options:
+        - Windows 10/11
+        - MacOS
+        - Linux
+        - Android
+        - iOS
+    validations:
+      required: true
+  - type: textarea
+    id: bug-description
+    attributes:
+      label: Bug Description
+      description: Use this area to describe the issue you are experiencing to the best of your ability and
+        in as much depth as possible. You should also include the behavior that you were expecting
+        to happen and why you believe that this is a bug.  If you have any screenshots, videos or other
+        information that you feel best helps explain the issue, please attach them here.
+    validations:
+      required: true
+  - type: textarea
+    id: steps-to-reproduce
+    attributes:
+      label: Steps to Reproduce
+      description: Use this area to provide as much information as possible on how to reproduce this bug.
+        Please ensure your instructions are as clear and concise as possible as others will have to use
+        your instructions to reproduce the bug for themselves.
+      placeholder: |-
+        1. Step 1...
+        2. Step 2...
+        3. Step 3...
+    validations:
+      required: true
+  - type: upload
+    id: log-file
+    attributes:
+      label: Log File
+      description: Provide the log file of a run where the bug was successfully reproduced. You can find
+        your logs either in your game instance installation folder or in the "Logs" folder at the
+        repository root when running a development build.
+      placeholder: Drag and drop the log file here.
+    validations:
+      required: true
+      accept: ".log"

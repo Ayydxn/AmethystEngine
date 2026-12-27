@@ -1,0 +1,50 @@
+name: Feature Request
+description: Request new features or improvements
+labels:
+  - enhancement
+  - triage
+body:
+  - type: markdown
+    attributes:
+      value: This form is for requesting new features or improvements. Please use the bug report form for
+        bugs and other unexpected behavior.
+  - type: markdown
+    attributes:
+      value: Keep in mind that despite the nature of this project, any requests to put Friday Night
+        Funkin' specific features/functionality into the core game engine, Amethyst Engine, will be
+        rejected. When requesting new engine features, it must be treated as if it is a general
+        purpose 2D game engine.
+  - type: markdown
+    attributes:
+      value: "Lastly, please ensure you read and agree to the following:"
+  - type: checkboxes
+    id: pre-submission-checklist
+    attributes:
+      label: Pre-Submission Checklist
+      options:
+        - label: I have searched the [issue
+            tracker](https://github.com/Ayydxn/AmethystEngine/issues?q=is%3Aissue), including closed
+            issues, and this hasn't already been requested.
+          required: true
+  - type: dropdown
+    id: targeted-area
+    attributes:
+      label: Targeted Area
+      description: What area of the project does this relate to?
+      options:
+        - Amethyst Engine
+        - The Friday Night Funkin' Game
+        - Build System
+        - Documentation
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: Request Description
+      description: Describe the feature or improvement you are looking for. Explain what problem you are
+        trying to solve, what alternatives you have tried, and clearly and concisely what you would
+        like changed.
+    validations:
+      required: true

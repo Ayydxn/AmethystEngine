@@ -200,6 +200,8 @@ Refer to the [engine architecture outline](Docs/EngineArchitecture.md).
 
 ## Submitting a Pull Request
 
+When opening and submitting a pull request, you should use the template which best relates to whatever it is that you're doing if possible and follow the rules listed below.
+
 1. Always branch from `master` with a descriptive name such as `fix/swapchain-resize` or `feat/sprite-animation`. You're welcome to use whatever naming scheme you're comfortable with. Just make sure that it's obvious from the name what changes would be present on that branch. 
 2. Keep each pull request to one fix or feature. 
 3. Build and run in the non-Distribution build configurations, preferably **Debug**, so that you may see and resolve any new compiler warnings, RHI validation messages, etc. You're welcome to test on Distribution afterward if you'd like.
