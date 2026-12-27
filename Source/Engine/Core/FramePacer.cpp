@@ -1,34 +1,38 @@
 ﻿#include "AmethystPCH.h"
 #include "FramePacer.h"
 
+#include <SDL3/SDL_timer.h>
+
 void CFramePacer::Initialize(float TickIntervalSeconds, float RenderIntervalSeconds)
 {
-    m_TickIntervalSeconds = TickIntervalSeconds;
-    m_RenderIntervalSeconds = RenderIntervalSeconds;
+    m_TickIntervalNanoseconds = SecondsToNanoseconds(TickIntervalSeconds);
+    m_RenderIntervalNanoseconds = SecondsToNanoseconds(RenderIntervalSeconds);
 
-    const float Now = GetNowSeconds();
+    const uint64 Now = GetNowNanoseconds();
 
-    m_LastTickTimeSeconds = Now;
-    m_LastRenderTimeSeconds = Now;
-    m_StatsWindowStartSeconds = Now;
+    m_LastTickTimeNanoseconds = Now;
+    m_LastRenderTimeNanoseconds = Now;
+    m_StatsWindowStartNanoseconds = Now;
 }
 
 void CFramePacer::WaitForNextDeadline() const
 {
-    const float NextDeadlineSeconds = std::min(GetNextTickDueSeconds(), GetNextRenderDueSeconds());
+    const uint64 NextDeadline = std::min(GetNextTickDueNanoseconds(), GetNextRenderDueNanoseconds());
+    const uint64 Now = GetNowNanoseconds();
 
-    float Now = GetNowSeconds();
-    const float TimeToWaitSeconds = NextDeadlineSeconds - Now;
-
-    if (TimeToWaitSeconds <= 0.0)
+    // These are unsigned, so this has to be checked before subtracting.
+    if (NextDeadline <= Now)
         return;
 
+    const uint64 TimeToWait = NextDeadline - Now;
+    const uint64 SpinMargin = SecondsToNanoseconds(m_SpinMarginSeconds);
+
     // Sleep for the bulk of the wait, leaving a margin to spin through for precision.
-    if (TimeToWaitSeconds > m_SpinMarginSeconds)
-        PlatformSleepSeconds(TimeToWaitSeconds - m_SpinMarginSeconds);
+    if (TimeToWait > SpinMargin)
+        PlatformSleepSeconds(TimeToWait - SpinMargin);
 
     // Spin the remainder - sleep is imprecise, this is what actually lands us on the deadline.
-    while ((Now = GetNowSeconds()) < NextDeadlineSeconds)
+    while ((GetNowNanoseconds() < NextDeadline))
     {
         // Intentionally empty - busy-wait for precision.
     }
@@ -36,20 +40,20 @@ void CFramePacer::WaitForNextDeadline() const
 
 bool CFramePacer::IsTickDue() const
 {
-    return GetNowSeconds() - m_LastTickTimeSeconds >= m_TickIntervalSeconds;
+    return GetNowNanoseconds() - m_LastTickTimeNanoseconds >= m_TickIntervalNanoseconds;
 }
 
 bool CFramePacer::IsRenderDue() const
 {
-    if (bRenderUncapped)
+    if (bIsRenderUncapped)
         return true;
 
-    return GetNowSeconds() - m_LastRenderTimeSeconds >= m_RenderIntervalSeconds;
+    return GetNowNanoseconds() - m_LastRenderTimeNanoseconds >= m_RenderIntervalNanoseconds;
 }
 
 void CFramePacer::OnTickExecuted()
 {
-    m_LastTickTimeSeconds = GetNowSeconds();
+    m_LastTickTimeNanoseconds = GetNowNanoseconds();
 
     ++m_TickCountThisSecond;
 
@@ -58,18 +62,43 @@ void CFramePacer::OnTickExecuted()
 
 void CFramePacer::OnRenderExecuted()
 {
-    m_LastRenderTimeSeconds = GetNowSeconds();
+    m_LastRenderTimeNanoseconds = GetNowNanoseconds();
 
     ++m_RenderCountThisSecond;
 
     RollStatsWindowIfDue();
 }
 
+void CFramePacer::PlatformSleepSeconds(uint64 Nanoseconds)
+{
+    #ifdef AMETHYST_PLATFORM_WIN64
+    // A waitable timer with high-resolution flag gives sub-millisecond sleep precision on Windows 10 1803+, unlike Sleep()'s ~15.6ms default scheduler granularity.
+    static HANDLE TimerHandle = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
+        TIMER_ALL_ACCESS);
+
+    if (TimerHandle)
+    {
+        LARGE_INTEGER DueTime;
+        DueTime.QuadPart = -static_cast<int64>(Nanoseconds / 100); // 100ns units, negative = relative
+
+        SetWaitableTimerEx(TimerHandle, &DueTime, 0, nullptr, nullptr, nullptr, 0);
+        WaitForSingleObject(TimerHandle, INFINITE);
+    }
+    else
+    {
+        // Fallback for pre-1803 systems where CREATE_WAITABLE_TIMER_HIGH_RESOLUTION isn't supported.
+        Sleep(static_cast<DWORD>(Nanoseconds / 1'000'000));
+    }
+    #else
+        #error "Missing implementation of CFramePacer::PlatformSleepSeconds for the current platform!"
+    #endif
+}
+
 void CFramePacer::RollStatsWindowIfDue()
 {
-    const float Now = GetNowSeconds();
+    const uint64 Now = GetNowNanoseconds();
 
-    if (Now - m_StatsWindowStartSeconds < 1.0)
+    if (Now - m_StatsWindowStartNanoseconds < SDL_NS_PER_SECOND)
         return;
 
     m_FrameStats.TicksPerSecond = m_TickCountThisSecond;
@@ -77,35 +106,10 @@ void CFramePacer::RollStatsWindowIfDue()
 
     m_TickCountThisSecond = 0;
     m_RenderCountThisSecond = 0;
-    m_StatsWindowStartSeconds = Now;
+    m_StatsWindowStartNanoseconds = Now;
 }
 
-float CFramePacer::GetNowSeconds()
+uint64 CFramePacer::GetNowNanoseconds()
 {
-    return std::chrono::duration<float>(std::chrono::steady_clock::now().time_since_epoch()).count();
-}
-
-void CFramePacer::PlatformSleepSeconds(float Seconds)
-{
-    #ifdef AMETHYST_PLATFORM_WIN64
-        // A waitable timer with high-resolution flag gives sub-millisecond sleep precision on Windows 10 1803+, unlike Sleep()'s ~15.6ms default scheduler granularity.
-        static HANDLE TimerHandle = CreateWaitableTimerExW(nullptr, nullptr, CREATE_WAITABLE_TIMER_HIGH_RESOLUTION,
-            TIMER_ALL_ACCESS);
-
-        if (TimerHandle)
-        {
-            LARGE_INTEGER DueTime;
-            DueTime.QuadPart = -static_cast<int64>(Seconds * 10'000'000.0); // 100ns units, negative = relative
-
-            SetWaitableTimerEx(TimerHandle, &DueTime, 0, nullptr, nullptr, nullptr, 0);
-            WaitForSingleObject(TimerHandle, INFINITE);
-        }
-        else
-        {
-            // Fallback for pre-1803 systems where CREATE_WAITABLE_TIMER_HIGH_RESOLUTION isn't supported.
-            Sleep(static_cast<DWORD>(Seconds * 1000.0));
-        }
-    #else
-        #error "Missing implementation of CFramePacer::PlatformSleepSeconds for the current platform!"
-    #endif
+    return SDL_GetTicksNS();
 }

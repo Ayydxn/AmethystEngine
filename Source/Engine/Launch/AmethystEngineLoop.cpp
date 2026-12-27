@@ -3,6 +3,7 @@
 #include "Events/WindowEvents.h"
 #include "Logging/Logging.h"
 #include "Misc/Paths.h"
+#include "Platform/PlatformMisc.h"
 #include "Utils/FileUtils.h"
 
 namespace
@@ -42,6 +43,7 @@ bool CAmethystEngineLoop::PreInitialize(int32 ArgumentCount, char** Arguments)
 bool CAmethystEngineLoop::Initialize(CreateGameInstanceFunction CreateGameInstanceFunc)
 {
     ENGINE_LOG_INFO_TAG("Core", "Initializing Amethyst Engine...");
+    ENGINE_LOG_INFO_TAG("Core", "Operating System: {}", CPlatformMisc::GetOperatingSystemVersion());
 
     ResolveRHIBackend();
 

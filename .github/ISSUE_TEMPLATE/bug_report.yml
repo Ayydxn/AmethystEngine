@@ -77,7 +77,6 @@ body:
       description: Provide the log file of a run where the bug was successfully reproduced. You can find
         your logs either in your game instance installation folder or in the "Logs" folder at the
         repository root when running a development build.
-      placeholder: Drag and drop the log file here.
     validations:
       required: true
       accept: ".log"

@@ -26,9 +26,9 @@ class AMETHYST_API CFramePacer
 public:
     void Initialize(float TickIntervalSeconds, float RenderIntervalSeconds);
 
-    void SetRenderInterval(float RenderIntervalSeconds) { m_RenderIntervalSeconds = RenderIntervalSeconds; }
-    void SetRenderUncapped(bool bUncapped) { bRenderUncapped = bUncapped; }
-    bool IsRenderUncapped() const { return bRenderUncapped; }
+    void SetRenderInterval(float RenderIntervalSeconds) { m_RenderIntervalNanoseconds = SecondsToNanoseconds(RenderIntervalSeconds); }
+    void SetRenderUncapped(bool bIsUncapped) { bIsRenderUncapped = bIsUncapped; }
+    bool IsRenderUncapped() const { return bIsRenderUncapped; }
 
     // Sleeps for the bulk of the time remaining until the next deadline (whichever gate is sooner), then spin-waits the last SpinMarginSeconds for precision.
     // Does nothing if a gate is already due.
@@ -49,27 +49,32 @@ public:
     void SetSpinMarginSeconds(float SpinMarginSeconds) { m_SpinMarginSeconds = SpinMarginSeconds; }
     float GetSpinMarginSeconds() const { return m_SpinMarginSeconds; }
 private:
-    float GetNextTickDueSeconds() const { return m_LastTickTimeSeconds + m_TickIntervalSeconds; }
-    float GetNextRenderDueSeconds() const { return bRenderUncapped ? GetNowSeconds() : m_LastRenderTimeSeconds + m_RenderIntervalSeconds; }
+    static void PlatformSleepSeconds(uint64 Nanoseconds);
+    static uint64 SecondsToNanoseconds(float Seconds)
+    {
+        // Times are kept as integer nanoseconds, so precision doesn't degrade the longer the machine has been running.
+        return static_cast<uint64>(static_cast<double>(Seconds) * 1'000'000'000.0 + 0.5);
+    }
 
     void RollStatsWindowIfDue();
 
-    static float GetNowSeconds();
-    static void PlatformSleepSeconds(float Seconds);
+    uint64 GetNextTickDueNanoseconds() const { return m_LastTickTimeNanoseconds + m_TickIntervalNanoseconds; }
+    uint64 GetNextRenderDueNanoseconds() const { return bIsRenderUncapped ? GetNowNanoseconds() : m_LastRenderTimeNanoseconds + m_RenderIntervalNanoseconds; }
+    static uint64 GetNowNanoseconds();
 private:
-    float m_TickIntervalSeconds = 0.0f;
-    float m_RenderIntervalSeconds = 0.0f;
-    bool bRenderUncapped = false;
+    uint64 m_TickIntervalNanoseconds = 0;
+    uint64 m_RenderIntervalNanoseconds = 0;
+    bool bIsRenderUncapped = false;
 
-    float m_LastTickTimeSeconds = 0.0f;
-    float m_LastRenderTimeSeconds = 0.0f;
+    uint64 m_LastTickTimeNanoseconds = 0;
+    uint64 m_LastRenderTimeNanoseconds = 0;
 
     float m_SpinMarginSeconds = 0.002f; // 2ms
 
     // Once-per-second FPS/TPS rolling counters, same shape as the classic "reset every 1s" approach.
     uint32 m_TickCountThisSecond = 0;
     uint32 m_RenderCountThisSecond = 0;
-    float m_StatsWindowStartSeconds = 0.0f;
+    uint64 m_StatsWindowStartNanoseconds = 0;
 
     FFrameStats m_FrameStats;
 };
