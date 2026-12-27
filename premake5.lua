@@ -128,4 +128,6 @@ group ""
 
 group "Dependencies"
     include "Source/ThirdParty/ImGui"
+    include "Source/ThirdParty/libogg"
+    include "Source/ThirdParty/libvorbis"
 group ""

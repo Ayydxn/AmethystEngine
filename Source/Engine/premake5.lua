@@ -6,7 +6,7 @@ project "Engine"
     pchsource "%{SourceDir}/Engine/AmethystPCH.cpp"
     pchheader "AmethystPCH.h"
 
-    IncludeDependencies({ "spdlog", "SDL3", "D3D12", "Slang", "D3D12 Memory Allocator", "glm", "ImGui", "stb_image", "KTX2" })
+    IncludeDependencies({ "spdlog", "SDL3", "D3D12", "Slang", "D3D12 Memory Allocator", "glm", "ImGui", "stb_image", "KTX2", "libogg", "libvorbis", "miniaudio" })
 
     files
     {
@@ -34,7 +34,7 @@ project "Engine"
 
     -- Hide any file dependency source files that we compile are part of the engine or else it makes the solution explorer look weird.
     -- We also disable PCHs on them so that we don't need to modify them to include our PCH file.
-    filter "files:../ThirdParty/**.cpp"
+    filter "files:../ThirdParty/**.cpp or files:../ThirdParty/**.c"
         enablepch "Off"
         visible "false"
     filter {}

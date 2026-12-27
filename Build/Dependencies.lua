@@ -294,4 +294,28 @@ Register("KTX2", {
     }
 })
 
+Register("libogg", {
+    IncludePaths = { ThirdPartyFolder .. "libogg/Include" },
+
+    Links = { "libogg" }
+})
+
+Register("libvorbis", {
+    IncludePaths = { ThirdPartyFolder .. "libvorbis/Include" },
+
+    Links = { "libvorbis" },
+
+    DependsOn = { "libogg" }
+})
+
+Register("miniaudio", {
+    Files = {
+        ThirdPartyFolder .. "miniaudio/miniaudio.c",
+        ThirdPartyFolder .. "miniaudio/extras/decoders/libvorbis/miniaudio_libvorbis.c"
+    },
+    IncludePaths = { ThirdPartyFolder .. "miniaudio" },
+
+    DependsOn = { "libvorbis" }
+})
+
 ListDependencies()
