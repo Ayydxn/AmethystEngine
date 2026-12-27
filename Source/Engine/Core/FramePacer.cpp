@@ -3,6 +3,21 @@
 
 #include <SDL3/SDL_timer.h>
 
+namespace
+{
+    // Schedules from the previous deadline rather than from "now", so time spent doing the work doesn't push every later tick back.
+    void AdvanceGate(uint64& OutLastTime, uint64 Interval, uint64 Now)
+    {
+        // After a long stall, drop the backlog instead of running a burst of catch-up ticks.
+        constexpr uint64 MaxBacklogIntervals = 4;
+
+        OutLastTime += Interval;
+
+        if (Now > OutLastTime && Now - OutLastTime > Interval * MaxBacklogIntervals)
+            OutLastTime = Now;
+    }
+}
+
 void CFramePacer::Initialize(float TickIntervalSeconds, float RenderIntervalSeconds)
 {
     m_TickIntervalNanoseconds = SecondsToNanoseconds(TickIntervalSeconds);
@@ -53,7 +68,7 @@ bool CFramePacer::IsRenderDue() const
 
 void CFramePacer::OnTickExecuted()
 {
-    m_LastTickTimeNanoseconds = GetNowNanoseconds();
+    AdvanceGate(m_LastTickTimeNanoseconds, m_TickIntervalNanoseconds, GetNowNanoseconds());
 
     ++m_TickCountThisSecond;
 
@@ -63,6 +78,15 @@ void CFramePacer::OnTickExecuted()
 void CFramePacer::OnRenderExecuted()
 {
     m_LastRenderTimeNanoseconds = GetNowNanoseconds();
+
+    if (bIsRenderUncapped)
+    {
+        m_LastRenderTimeNanoseconds = GetNowNanoseconds();
+    }
+    else
+    {
+        AdvanceGate(m_LastRenderTimeNanoseconds, m_RenderIntervalNanoseconds, GetNowNanoseconds());
+    }
 
     ++m_RenderCountThisSecond;
 
