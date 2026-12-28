@@ -318,4 +318,8 @@ Register("miniaudio", {
     DependsOn = { "libvorbis" }
 })
 
+Register("json", {
+    IncludePaths = { ThirdPartyFolder .. "json/Include" }
+})
+
 ListDependencies()

@@ -1,6 +1,7 @@
 ﻿#include "AmethystPCH.h"
 #include "Renderer2D.h"
 #include "Renderer2DTypes.h"
+#include "Asset/Sprites/SpriteAnimator.h"
 
 #include <glm/ext/matrix_transform.hpp>
 
@@ -136,8 +137,7 @@ void CRenderer2D::DrawRotatedQuad(uint32 Layer, const glm::vec2& Position, const
     DrawQuad(Layer, Transform, Color);
 }
 
-void CRenderer2D::DrawTexturedQuad(uint32 Layer, const glm::mat4& Transform, const std::shared_ptr<ITexture>& Texture, const FTextureRegion& Region,
-    const glm::vec4& Tint)
+void CRenderer2D::DrawTexturedQuad(uint32 Layer, const glm::mat4& Transform, const std::shared_ptr<ITexture>& Texture, const FTextureRegion& Region, const glm::vec4& Tint)
 {
     verifyEnginef(Texture, "Failed to draw a textured quad! The texture is null!")
     if (!Texture)
@@ -170,8 +170,21 @@ void CRenderer2D::DrawTexturedQuad(uint32 Layer, const glm::vec2& Position, cons
     DrawTexturedQuad(Layer, Transform, Texture, Region, Tint);
 }
 
-void CRenderer2D::SubmitQuad(uint32 Layer, const glm::mat4& Transform, const glm::vec4& Color, const ITexture& Texture, const glm::vec2& UVMin,
-    const glm::vec2& UVMax)
+void CRenderer2D::DrawAnimatedSprite(uint32 Layer, const glm::vec2& Position, const CSpriteAnimator& Animator, const glm::vec2& Scale, const glm::vec4& Tint)
+{
+    const FSpriteFrame* SpriteFrame = Animator.GetFrame();
+    if (!SpriteFrame)
+        return;
+
+    const FTextureRegion& TextureRegion = SpriteFrame->Region;
+    const glm::vec2 UprightSize = TextureRegion.bIsRotated ? glm::vec2(TextureRegion.Height, TextureRegion.Width) :
+        glm::vec2(TextureRegion.Width, TextureRegion.Height);
+    const glm::vec2 TopLeft = Position + (Animator.GetAnimation()->Offset + SpriteFrame->TrimOffset) * Scale;
+
+    DrawTexturedQuad(Layer, TopLeft, UprightSize * Scale, Animator.GetSpriteSheet()->GetTexture(), TextureRegion, Tint);
+}
+
+void CRenderer2D::SubmitQuad(uint32 Layer, const glm::mat4& Transform, const glm::vec4& Color, const ITexture& Texture, const glm::vec2& UVMin, const glm::vec2& UVMax)
 {
     verifyEnginef(bIsInScene, "Failed to draw a quad! DrawQuad() must be called between BeginScene() and EndScene()!")
     if (!bIsInScene)

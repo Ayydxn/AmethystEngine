@@ -1,7 +1,7 @@
 ﻿#include "AmethystPCH.h"
 #include "FridayNightFunkinGame.h"
-#include "Launch/LaunchEntryPoint.h"
 #include "Input/InputSystem.h"
+#include "Launch/LaunchEntryPoint.h"
 
 #include <glm/gtc/matrix_transform.hpp>
 

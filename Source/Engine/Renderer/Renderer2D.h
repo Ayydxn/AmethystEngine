@@ -9,6 +9,8 @@
 
 #include <glm/glm.hpp>
 
+class CSpriteAnimator;
+
 // A rectangle within a texture, in pixels from the top-left. An empty one means the whole image.
 struct FTextureRegion
 {
@@ -16,6 +18,8 @@ struct FTextureRegion
     float Y = 0.0f;
     float Width = 0.0f;
     float Height = 0.0f;
+
+    bool bIsRotated = false;
 };
 
 class AMETHYST_API CRenderer2D
@@ -47,6 +51,8 @@ public:
 
     void DrawTexturedQuad(uint32 Layer, const glm::vec2& Position, const glm::vec2& Size, const std::shared_ptr<ITexture>& Texture,
         const FTextureRegion& Region = {}, const glm::vec4& Tint = glm::vec4(1.0f));
+
+    void DrawAnimatedSprite(uint32 Layer, const glm::vec2& Position, const CSpriteAnimator& Animator, const glm::vec2& Scale = glm::vec2(1.0f), const glm::vec4& Tint = glm::vec4(1.0f));
 public:
     static constexpr uint32 MaxQuadsPerFrame = 10000;
     static constexpr uint32 LayerCount = 16;
