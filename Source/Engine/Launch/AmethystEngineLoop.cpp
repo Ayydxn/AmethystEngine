@@ -4,6 +4,7 @@
 #include "Logging/Logging.h"
 #include "Misc/Paths.h"
 #include "Platform/PlatformMisc.h"
+#include "RHICore/RHIUtils.h"
 #include "Utils/FileUtils.h"
 
 namespace
@@ -178,7 +179,16 @@ void CAmethystEngineLoop::OnEvent(IEvent& Event)
         bIsWindowMinimized = WindowMinimizeEvent.IsWindowMinimized();
 
         if (bIsWindowMinimized)
+        {
             m_EngineContext.GetRHIContext().OnWindowResized(0, 0);
+        }
+        else
+        {
+            const auto [PixelWidth, PixelHeight] = m_Application.GetWindow().GetPixelSize();
+
+            if (PixelWidth > 0 && PixelHeight > 0)
+                m_EngineContext.GetRHIContext().OnWindowResized(PixelWidth, PixelHeight);
+        }
 
         return true;
     });
@@ -235,7 +245,13 @@ float CAmethystEngineLoop::ResolveDefaultRenderIntervalSeconds() const
 {
     constexpr float FallbackRenderInterval = 240.0f;
 
-    // TODO: (Ayydxn) Query the display refresh rate once a window exists, and prefer a user-set max FPS once a config file exists.
+    const float RefreshRate = m_Application.GetWindow().GetDisplayRefreshRate();
+    if (RefreshRate > 0.0f)
+        return 1.0f / RefreshRate;
+
+    ENGINE_LOG_WARN_TAG("Core", "Failed to query display refresh rate, falling back to {} FPS cap", FallbackRenderInterval);
+
+    // TODO: (Ayydxn) Once a config file for game settings exists, prefer a user-set max FPS from it over the display refresh rate query below.
     return 1.0f / FallbackRenderInterval;
 }
 
@@ -244,8 +260,36 @@ ERHIBackend CAmethystEngineLoop::ResolveRHIBackend()
     if (m_SelectedRHIBackend.has_value())
         return *m_SelectedRHIBackend;
 
-    // TODO: (Ayydxn) Once we have game settings, read the RHI backend from there. Since we only support DirectX 12 right now, we just always return that.
-    m_SelectedRHIBackend = ERHIBackend::Direct3D12;
+    // When resolving the RHI backend, we check for which one we want to use in this order and run with whichever one returns something first:
+    // 1. Command line arguments
+    // 2. Game user settings (currently doesn't exist)
+    // 3. A per-platform default if the first two fail
+
+    // 1. Command line
+    for (const FRHIBackendInfo& RHIBackendInfo : CRHIUtils::GetRHIBackends())
+    {
+        if (!m_CommandLine.Flag(RHIBackendInfo.CommandLineFlag))
+            continue;
+
+        if (CRHIUtils::IsRHIBackendUsable(RHIBackendInfo.Backend))
+        {
+            m_SelectedRHIBackend = RHIBackendInfo.Backend;
+            break;
+        }
+
+        ENGINE_LOG_WARN_TAG("Renderer", "The {} RHI backend was requested, but it isn't avaiable! Ignoring...", GetRHIBackendName(RHIBackendInfo.Backend));
+    }
+
+    // TODO: (Ayydxn) Once we have game settings, read the RHI backend from there.
+
+    // 3. Per-platform default
+    if (!m_SelectedRHIBackend.has_value())
+    {
+        const ERHIBackend DefaultBackend = CRHIUtils::GetPlatformDefaultRHIBackend();
+        verifyEnginef(CRHIUtils::IsRHIBackendUsable(DefaultBackend), "The platform's default RHI backend isn't usable!")
+
+        m_SelectedRHIBackend = DefaultBackend;
+    }
 
     ENGINE_LOG_INFO_TAG("Renderer", "Selected RHI Backend: {}", GetRHIBackendName(*m_SelectedRHIBackend));
 
