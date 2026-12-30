@@ -81,6 +81,8 @@ void CAmethystEngineLoop::Tick()
     // However, the input state only "advances" (Pressed -> Held, Released -> Unknown, deltas reset) once per tick, after the game has had a chance to see it.
     m_Application.PumpMessages();
 
+    m_EngineContext.GetAudioEngine().Tick();
+
     if (m_FramePacer.IsTickDue())
     {
         m_EngineContext.GetInputSystem().BeginFrame();
@@ -277,7 +279,7 @@ ERHIBackend CAmethystEngineLoop::ResolveRHIBackend()
             break;
         }
 
-        ENGINE_LOG_WARN_TAG("Renderer", "The {} RHI backend was requested, but it isn't avaiable! Ignoring...", GetRHIBackendName(RHIBackendInfo.Backend));
+        ENGINE_LOG_WARN_TAG("Renderer", "The {} RHI backend was requested, but it isn't available! Ignoring...", GetRHIBackendName(RHIBackendInfo.Backend));
     }
 
     // TODO: (Ayydxn) Once we have game settings, read the RHI backend from there.

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "FramePacer.h"
+#include "Audio/AudioEngine.h"
 #include "Config/RHIConfig.h"
 #include "Core/CoreDefines.h"
 #include "Events/EventBroadcaster.h"
@@ -25,6 +26,7 @@ public:
     CRenderer& GetRenderer() const { return *m_Renderer; }
     IImGuiRenderer& GetImGuiRenderer() const { return *m_ImGuiRenderer; }
     CEventBroadcaster& GetEventBroadcaster() { return m_EventBroadcaster; }
+    CAudioEngine& GetAudioEngine() { return m_AudioEngine; }
     CInputSystem& GetInputSystem() { return m_InputSystem; }
     const FFrameStats& GetFrameStats() const { return m_FrameStats; }
 private:
@@ -37,6 +39,7 @@ private:
     IImGuiRenderer* m_ImGuiRenderer;
 
     CEventBroadcaster m_EventBroadcaster;
+    CAudioEngine m_AudioEngine;
     CInputSystem m_InputSystem;
     FRHIConfig m_RHIConfig; // TODO: (Ayydxn) Move out of here. Setup in CAmethystEngineLoop::PreInitialize and pass the final struct to this class.
     FFrameStats m_FrameStats;

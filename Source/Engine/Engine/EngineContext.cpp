@@ -18,11 +18,16 @@ bool CEngineContext::Initialize(ERHIBackend RHIBackend, const FNativeWindowHandl
     m_ImGuiRenderer = CreateImGuiRenderer(RHIBackend, *m_RHIContext);
     m_ImGuiRenderer->Initialize(NativeWindowHandle);
 
+    if (!m_AudioEngine.Initialize({}))
+        return false;
+
     return true;
 }
 
 void CEngineContext::Shutdown()
 {
+    m_AudioEngine.Shutdown();
+
     if (m_ImGuiRenderer)
     {
         m_ImGuiRenderer->Shutdown();
