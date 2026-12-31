@@ -33,8 +33,6 @@ CRenderer2D::CRenderer2D(CRenderer& Renderer)
         }));
     }
 
-    m_FrameVertices.reserve(static_cast<size_t>(MaxQuadsPerFrame) * 4);
-
     constexpr uint8 WhiteTextureData[4] = { 255, 255, 255, 255 };
 
     m_WhiteTexture = CreateTexture(m_Renderer.GetRHIBackend(), m_Renderer.GetRHIContext(), { .DebugName = "Renderer2D - White" }, WhiteTextureData);
@@ -48,8 +46,7 @@ void CRenderer2D::BeginFrame()
     bIsInFrame = true;
     m_QuadCount = 0;
 
-    m_FrameVertices.clear();
-    m_SceneDrawContexts.clear();
+    m_FrameTextures.clear();
 }
 
 void CRenderer2D::EndFrame()
@@ -58,29 +55,6 @@ void CRenderer2D::EndFrame()
     verifyEnginef(!bIsInScene, "CRenderer2D::EndFrame() called while a scene is still open!")
 
     bIsInFrame = false;
-
-    if (m_QuadCount == 0)
-        return;
-
-    const std::shared_ptr<IVertexBuffer>& QuadVertexBuffer = m_QuadVertexBuffers[m_Renderer.GetCurrentFrameIndex()];
-    QuadVertexBuffer->SetData(m_FrameVertices.data(), m_FrameVertices.size() * sizeof(FQuadVertex));
-
-    m_Renderer.BindGraphicsPipeline(*m_Renderer.GetGraphicsPipeline("Renderer2DQuad"));
-    m_Renderer.BindVertexBuffer(*QuadVertexBuffer);
-    m_Renderer.BindIndexBuffer(*m_QuadIndexBuffer);
-
-    for (const auto& [FirstQuad, QuadCount, ViewProjectionMatrix] : m_SceneDrawContexts)
-    {
-        if (QuadCount == 0)
-            continue;
-
-        const FGlobalUniforms GlobalUniforms = {
-            .ViewProjectionMatrix = ViewProjectionMatrix
-        };
-
-        m_Renderer.SetConstants(&GlobalUniforms, sizeof(FGlobalUniforms));
-        m_Renderer.DrawIndexed(QuadCount * 6, 1, FirstQuad * 6);
-    }
 }
 
 void CRenderer2D::BeginScene(const COrthographicCamera& OrthographicCamera)
@@ -90,10 +64,8 @@ void CRenderer2D::BeginScene(const COrthographicCamera& OrthographicCamera)
 
     bIsInScene = true;
 
-    m_SceneDrawContexts.push_back({
-        .FirstQuad = m_QuadCount,
-        .ViewProjectionMatrix = OrthographicCamera.GetViewProjectionMatrix()
-    });
+    m_SceneViewProjectionMatrix = OrthographicCamera.GetViewProjectionMatrix();
+    m_SceneFirstQuad = m_QuadCount;
 
     for (std::vector<FQuadVertex>& LayerVertices : m_LayerVertices)
         LayerVertices.clear();
@@ -107,12 +79,33 @@ void CRenderer2D::EndScene()
 
     bIsInScene = false;
 
-    FSceneDrawContext& SceneDrawContext = m_SceneDrawContexts.back();
-    SceneDrawContext.QuadCount = m_QuadCount - SceneDrawContext.FirstQuad;
+    const uint32 QuadCount = m_QuadCount - m_SceneFirstQuad;
+    if (QuadCount == 0)
+        return;
+
+    const std::shared_ptr<IVertexBuffer>& QuadVertexBuffer = m_QuadVertexBuffers[m_Renderer.GetCurrentFrameIndex()];
+    uint64 Offset = static_cast<uint64>(m_SceneFirstQuad) * 4 * sizeof(FQuadVertex);
 
     // Lower layers first. Each layer already holds its quads in submission order.
     for (const std::vector<FQuadVertex>& LayerVertices : m_LayerVertices)
-        m_FrameVertices.insert(m_FrameVertices.end(), LayerVertices.begin(), LayerVertices.end());
+    {
+        if (LayerVertices.empty())
+            continue;
+
+        const uint64 Size = LayerVertices.size() * sizeof(FQuadVertex);
+        QuadVertexBuffer->SetData(LayerVertices.data(), Size, Offset);
+        Offset += Size;
+    }
+
+    const FGlobalUniforms GlobalUniforms = {
+        .ViewProjectionMatrix = m_SceneViewProjectionMatrix
+    };
+
+    m_Renderer.BindGraphicsPipeline(*m_Renderer.GetGraphicsPipeline("Renderer2DQuad"));
+    m_Renderer.BindVertexBuffer(*QuadVertexBuffer);
+    m_Renderer.BindIndexBuffer(*m_QuadIndexBuffer);
+    m_Renderer.SetConstants(&GlobalUniforms, sizeof(FGlobalUniforms));
+    m_Renderer.DrawIndexed(QuadCount * 6, 1, m_SceneFirstQuad * 6);
 }
 
 void CRenderer2D::DrawQuad(uint32 Layer, const glm::mat4& Transform, const glm::vec4& Color)

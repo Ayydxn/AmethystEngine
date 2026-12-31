@@ -37,16 +37,19 @@ CD3D12VertexBuffer::~CD3D12VertexBuffer()
     m_Context.GetMemoryAllocator().DestroyBuffer(m_AllocatedBuffer);
 }
 
-void CD3D12VertexBuffer::SetData(const void* Data, uint64 SizeInBytes)
+void CD3D12VertexBuffer::SetData(const void* Data, uint64 SizeInBytes, uint64 OffsetInBytes)
 {
-    verifyEnginef(SizeInBytes <= m_SizeInBytes, "Attempted to write {} bytes into a vertex buffer only {} bytes large!", SizeInBytes, m_SizeInBytes)
+    verifyEnginef(OffsetInBytes + SizeInBytes <= m_SizeInBytes, "Attempted to write {} bytes at offset {} into a vertex buffer only {} bytes large!",
+        SizeInBytes, OffsetInBytes, m_SizeInBytes)
 
     if (m_Usage == EVertexBufferUsage::Dynamic)
     {
-        memcpy(m_AllocatedBuffer.MappedData, Data, SizeInBytes);
+        memcpy(static_cast<uint8*>(m_AllocatedBuffer.MappedData) + OffsetInBytes, Data, SizeInBytes);
     }
     else
     {
+        verifyEnginef(OffsetInBytes == 0, "Offset writes are only supported for dynamic vertex buffers!")
+
         const bool bDidBufferUploadSucceed = CD3D12ResourceUtils::UploadBufferDataViaStaging(m_Context.GetDevice(), m_Context.GetMemoryAllocator(),
             m_AllocatedBuffer, Data, SizeInBytes, D3D12_BARRIER_ACCESS_VERTEX_BUFFER);
 

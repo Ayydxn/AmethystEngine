@@ -57,14 +57,6 @@ public:
     static constexpr uint32 MaxQuadsPerFrame = 10000;
     static constexpr uint32 LayerCount = 16;
 private:
-    // One scene's range of quads within the frame, and the camera to draw it with.
-    struct FSceneDrawContext
-    {
-        uint32 FirstQuad = 0;
-        uint32 QuadCount = 0;
-        glm::mat4 ViewProjectionMatrix = glm::mat4(1.0f);
-    };
-private:
     void SubmitQuad(uint32 Layer, const glm::mat4& Transform, const glm::vec4& Color, const ITexture& Texture, const glm::vec2& UVMin, const glm::vec2& UVMax);
 private:
     // The index pattern is the same for every quad, so one buffer covers any frame.
@@ -73,14 +65,14 @@ private:
     std::shared_ptr<IIndexBuffer> m_QuadIndexBuffer;
 
     std::array<std::vector<FQuadVertex>, LayerCount> m_LayerVertices;
-    std::vector<FQuadVertex> m_FrameVertices; // Every finished scene's vertices, in draw order.
-    std::vector<FSceneDrawContext> m_SceneDrawContexts;
 
     std::shared_ptr<ITexture> m_WhiteTexture; // Colored quads sample this, so we don't have to give a separate pipeline from textured ones.
     std::vector<std::shared_ptr<ITexture>> m_FrameTextures; // Keeps this frame's textures alive.
 
     CRenderer& m_Renderer;
+    glm::mat4 m_SceneViewProjectionMatrix = glm::mat4(1.0f);
 
+    uint32 m_SceneFirstQuad = 0;
     uint32 m_QuadCount = 0; // Counts all quads drawn across the current frame.
 
     bool bIsInFrame = false;
