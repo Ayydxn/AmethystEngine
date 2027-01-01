@@ -27,6 +27,8 @@ public:
     uint32 GetCurrentFrameIndex() const override { return m_FrameIndex; }
     uint32 GetFramesInFlight() const override { return m_D3D12Context.GetConfig().FramesInFlight; }
 private:
+    class CD3D12Texture* m_CurrentColorTarget = nullptr;
+
     CD3D12Context& m_D3D12Context;
     CD3D12SwapChain& m_SwapChain;
     CD3D12CommandContext& m_CommandContext;

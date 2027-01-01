@@ -3,6 +3,7 @@
 #include "D3D12GraphicsPipeline.h"
 #include "D3D12IndexBuffer.h"
 #include "D3D12ResourceUtils.h"
+#include "D3D12Texture.h"
 #include "D3D12VertexBuffer.h"
 
 CD3D12DynamicRHI::CD3D12DynamicRHI(CD3D12Context& D3D12Context)
@@ -57,7 +58,20 @@ void CD3D12DynamicRHI::BeginRenderPass(const FRenderPassDescription& Description
 
     ID3D12GraphicsCommandList7* CommandList = m_CommandContext.GetCommandList();
 
-    const D3D12_CPU_DESCRIPTOR_HANDLE RenderTargetView = m_SwapChain.GetCurrentRenderTargetView();
+    m_CurrentColorTarget = Description.ColorTarget ? &dynamic_cast<CD3D12Texture&>(*Description.ColorTarget) : nullptr;
+    if (m_CurrentColorTarget)
+    {
+        verifyEnginef(m_CurrentColorTarget->IsRenderTarget(), "The color target wasn't created as a render target!")
+
+        CD3D12ResourceUtils::TransitionTextureLayout(CommandList, m_CurrentColorTarget->GetHandle(), D3D12_BARRIER_SYNC_PIXEL_SHADING,
+            D3D12_BARRIER_SYNC_RENDER_TARGET, D3D12_BARRIER_ACCESS_SHADER_RESOURCE, D3D12_BARRIER_ACCESS_RENDER_TARGET,
+            D3D12_BARRIER_LAYOUT_SHADER_RESOURCE, D3D12_BARRIER_LAYOUT_RENDER_TARGET);
+    }
+
+    const D3D12_CPU_DESCRIPTOR_HANDLE RenderTargetView = m_CurrentColorTarget ? m_CurrentColorTarget->GetRenderTargetView() : m_SwapChain.GetCurrentRenderTargetView();
+    const uint32 Width = m_CurrentColorTarget ? m_CurrentColorTarget->GetWidth() : m_SwapChain.GetWidth();
+    const uint32 Height = m_CurrentColorTarget ? m_CurrentColorTarget->GetHeight() : m_SwapChain.GetHeight();
+
     CommandList->OMSetRenderTargets(1, &RenderTargetView, false, nullptr);
 
     if (Description.LoadOperation == ELoadOperation::Clear)
@@ -66,8 +80,8 @@ void CD3D12DynamicRHI::BeginRenderPass(const FRenderPassDescription& Description
     const D3D12_VIEWPORT Viewport = {
         .TopLeftX = 0.0f,
         .TopLeftY = 0.0f,
-        .Width = static_cast<float>(m_SwapChain.GetWidth()),
-        .Height = static_cast<float>(m_SwapChain.GetHeight()),
+        .Width = static_cast<float>(Width),
+        .Height = static_cast<float>(Height),
         .MinDepth = 0.0f,
         .MaxDepth = 1.0f
     };
@@ -75,8 +89,8 @@ void CD3D12DynamicRHI::BeginRenderPass(const FRenderPassDescription& Description
     const D3D12_RECT ScissorRect = {
         .left = 0,
         .top = 0,
-        .right = static_cast<long>(m_SwapChain.GetWidth()),
-        .bottom = static_cast<long>(m_SwapChain.GetHeight())
+        .right = static_cast<long>(Width),
+        .bottom = static_cast<long>(Height)
     };
 
     CommandList->RSSetViewports(1, &Viewport);
@@ -88,6 +102,15 @@ void CD3D12DynamicRHI::EndRenderPass()
     verifyEnginef(bIsInRenderPass, "{} called while there is no active render pass!", __FUNCTION__)
 
     bIsInRenderPass = false;
+
+    if (m_CurrentColorTarget)
+    {
+        CD3D12ResourceUtils::TransitionTextureLayout(m_CommandBuffer.GetHandle(), m_CurrentColorTarget->GetHandle(),
+            D3D12_BARRIER_SYNC_RENDER_TARGET, D3D12_BARRIER_SYNC_PIXEL_SHADING, D3D12_BARRIER_ACCESS_RENDER_TARGET,
+            D3D12_BARRIER_ACCESS_SHADER_RESOURCE, D3D12_BARRIER_LAYOUT_RENDER_TARGET, D3D12_BARRIER_LAYOUT_SHADER_RESOURCE);
+
+        m_CurrentColorTarget = nullptr;
+    }
 }
 
 void CD3D12DynamicRHI::BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline)

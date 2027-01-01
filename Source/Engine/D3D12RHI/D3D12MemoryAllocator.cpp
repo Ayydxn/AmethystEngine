@@ -116,6 +116,9 @@ FAllocatedD3D12Texture CD3D12MemoryAllocator::AllocateTexture(const FD3D12Textur
     TextureResourceDescription.SampleDesc.Count = 1;
     TextureResourceDescription.Layout = D3D12_TEXTURE_LAYOUT_UNKNOWN;
 
+    if (TextureAllocationInfo.bIsRenderTarget)
+        TextureResourceDescription.Flags |= D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+
     D3D12MA::ALLOCATION_DESC TextureAllocationDescription = {};
     TextureAllocationDescription.HeapType = D3D12_HEAP_TYPE_DEFAULT;
 

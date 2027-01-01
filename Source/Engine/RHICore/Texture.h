@@ -14,7 +14,8 @@ enum class ETextureFormat : uint8
     None = 0,
 
     RGBA8,
-    BC7 // 4x4 blocks of 16 bytes (1 byte per pixel)
+    BC7, // 4x4 blocks of 16 bytes (1 byte per pixel)
+    RGBA16Float
 };
 
 enum class ETextureFilter : uint8
@@ -26,6 +27,7 @@ enum class ETextureFilter : uint8
     Nearest
 };
 
+std::string_view GetTextureFormatString(ETextureFormat Format);
 uint64 GetTextureRowPitch(ETextureFormat Format, uint32 Width);
 uint32 GetTextureRowCount(ETextureFormat Format, uint32 Height);
 uint64 GetTextureDataSize(ETextureFormat Format, uint32 Width, uint32 Height);
@@ -42,6 +44,9 @@ struct FTextureDescription
 
     ETextureFormat Format = ETextureFormat::RGBA8;
     ETextureFilter Filter = ETextureFilter::Linear;
+
+    bool bIsRenderTarget = false;
+
     std::string_view DebugName = "Texture";
 };
 
@@ -89,6 +94,7 @@ public:
     uint32 GetContentHeight() const { return m_ContentHeight; }
     ETextureFormat GetFormat() const { return m_Format; }
     ETextureFilter GetFilter() const { return m_Filter; }
+    bool IsRenderTarget() const { return bIsRenderTarget; }
 protected:
     ITexture() = default;
 protected:
@@ -99,6 +105,8 @@ protected:
     uint32 m_Height = 0;
     uint32 m_ContentWidth = 0;
     uint32 m_ContentHeight = 0;
+
+    bool bIsRenderTarget = false;
 };
 
 std::shared_ptr<ITexture> CreateTexture(ERHIBackend RHIBackend, IRHIContext& RHIContext, const FTextureDescription& Description, std::span<const uint8> InitialData = {});
