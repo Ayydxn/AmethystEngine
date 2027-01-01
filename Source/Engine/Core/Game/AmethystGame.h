@@ -2,6 +2,8 @@
 
 #include "Core/CoreTypes.h"
 #include "Engine/EngineContext.h"
+#include "Renderer/SceneRenderer.h"
+#include "Renderer/UIRenderer.h"
 
 #define IMPLEMENT_AMETHYST_GAME(AmethystGameSubclass) \
     std::unique_ptr<CAmethystGame> CreateGameInstance(CEngineContext& EngineContext) \
@@ -24,7 +26,8 @@ public:
 
     virtual bool Initialize() { return true; }
     virtual ETickResult Tick(float DeltaTime) { return ETickResult::Continue; }
-    virtual void Render() {}
+    virtual void OnRenderScene(CSceneRenderer& SceneRenderer) {}
+    virtual void OnRenderUI(CUIRenderer& UIRenderer) {}
 protected:
     CEngineContext& GetEngineContext() const { return m_EngineContext; }
 private:

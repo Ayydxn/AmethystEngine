@@ -11,6 +11,12 @@
 
 class CSpriteAnimator;
 
+enum class ERenderer2DTarget : uint8
+{
+    Scene,
+    UI
+};
+
 // A rectangle within a texture, in pixels from the top-left. An empty one means the whole image.
 struct FTextureRegion
 {
@@ -35,7 +41,7 @@ public:
     void EndFrame();
 
     // Everything drawn between these two is seen through the camera. A later scene is drawn on top of an earlier one.
-    void BeginScene(const COrthographicCamera& OrthographicCamera);
+    void BeginScene(const COrthographicCamera& OrthographicCamera, ERenderer2DTarget Target);
     void EndScene();
 
     // Draws a colored quad. Transform maps the unit square onto the quad, see QuadCorners in Renderer2DTypes.h. Color is (R, G, B, A) in [0, 1].
@@ -71,6 +77,8 @@ private:
 
     CRenderer& m_Renderer;
     glm::mat4 m_SceneViewProjectionMatrix = glm::mat4(1.0f);
+
+    ERenderer2DTarget m_CurrentTarget = ERenderer2DTarget::Scene;
 
     uint32 m_SceneFirstQuad = 0;
     uint32 m_QuadCount = 0; // Counts all quads drawn across the current frame.

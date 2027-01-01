@@ -57,7 +57,7 @@ void CRenderer2D::EndFrame()
     bIsInFrame = false;
 }
 
-void CRenderer2D::BeginScene(const COrthographicCamera& OrthographicCamera)
+void CRenderer2D::BeginScene(const COrthographicCamera& OrthographicCamera, ERenderer2DTarget Target)
 {
     verifyEnginef(bIsInFrame, "CRenderer2D::BeginScene() called outside of BeginFrame()/EndFrame()!")
     verifyEnginef(!bIsInScene, "CRenderer2D::BeginScene() called while a scene is already active!")
@@ -65,6 +65,7 @@ void CRenderer2D::BeginScene(const COrthographicCamera& OrthographicCamera)
     bIsInScene = true;
 
     m_SceneViewProjectionMatrix = OrthographicCamera.GetViewProjectionMatrix();
+    m_CurrentTarget = Target;
     m_SceneFirstQuad = m_QuadCount;
 
     for (std::vector<FQuadVertex>& LayerVertices : m_LayerVertices)
@@ -97,11 +98,14 @@ void CRenderer2D::EndScene()
         Offset += Size;
     }
 
+    const bool bIsTargetingScene = m_CurrentTarget == ERenderer2DTarget::Scene;
+
     const FGlobalUniforms GlobalUniforms = {
-        .ViewProjectionMatrix = m_SceneViewProjectionMatrix
+        .ViewProjectionMatrix = m_SceneViewProjectionMatrix,
+        .bShouldConvertToLinear = bIsTargetingScene ? 1u : 0u
     };
 
-    m_Renderer.BindGraphicsPipeline(*m_Renderer.GetGraphicsPipeline("Renderer2DQuad"));
+    m_Renderer.BindGraphicsPipeline(*m_Renderer.GetGraphicsPipeline(bIsTargetingScene ? "Renderer2DQuad" : "Renderer2DQuadUI"));
     m_Renderer.BindVertexBuffer(*QuadVertexBuffer);
     m_Renderer.BindIndexBuffer(*m_QuadIndexBuffer);
     m_Renderer.SetConstants(&GlobalUniforms, sizeof(FGlobalUniforms));

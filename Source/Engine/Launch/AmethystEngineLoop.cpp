@@ -65,6 +65,10 @@ bool CAmethystEngineLoop::Initialize(CreateGameInstanceFunction CreateGameInstan
     if (!m_AmethystGame || !m_AmethystGame->Initialize())
         return false;
 
+    m_Renderer2D = std::make_unique<CRenderer2D>(m_EngineContext.GetRenderer());
+    m_SceneRenderer = std::make_unique<CSceneRenderer>(m_EngineContext.GetRenderer(), *m_Renderer2D);
+    m_UIRenderer = std::make_unique<CUIRenderer>(*m_Renderer2D);
+
     m_FramePacer.Initialize(1.0f / TickRate, ResolveDefaultRenderIntervalSeconds());
 
     return true;
@@ -103,9 +107,27 @@ void CAmethystEngineLoop::Tick()
             {
                 case ERHIFrameStatus::Ready:
                 {
-                    m_AmethystGame->Render();
+                    m_Renderer2D->BeginFrame();
 
-                    m_EngineContext.GetRenderer().CompositeScene();
+                    /* -- Render Scene -- */
+
+                    m_AmethystGame->OnRenderScene(*m_SceneRenderer);
+
+                    /*--------------------*/
+
+                    m_EngineContext.GetRenderer().BeginRenderPass({
+                        .LoadOperation = ELoadOperation::Load
+                    });
+
+                    /* -- Render UI -- */
+
+                    m_UIRenderer->Begin();
+
+                    m_AmethystGame->OnRenderUI(*m_UIRenderer);
+
+                    m_UIRenderer->End();
+
+                    /*-----------------*/
 
                     /* -- Render ImGui -- */
 
@@ -114,6 +136,10 @@ void CAmethystEngineLoop::Tick()
                     m_EngineContext.GetImGuiRenderer().EndFrame(m_EngineContext.GetRenderer().GetCurrentCommandBuffer());
 
                     /*--------------------*/
+
+                    m_EngineContext.GetRenderer().EndRenderPass();
+
+                    m_Renderer2D->EndFrame();
 
                     if (!m_EngineContext.GetRenderer().EndFrame())
                     {
@@ -159,6 +185,10 @@ void CAmethystEngineLoop::Shutdown()
 
         m_AmethystGame.reset();
     }
+
+    m_UIRenderer.reset();
+    m_SceneRenderer.reset();
+    m_Renderer2D.reset();
 
     m_EngineContext.GetEventBroadcaster().RemoveListener(m_GlobalEventListenerHandle);
     m_EngineContext.Shutdown();

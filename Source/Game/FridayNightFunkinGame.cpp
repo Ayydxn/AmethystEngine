@@ -9,8 +9,6 @@ bool CFridayNightFunkinGame::Initialize()
 {
     GAME_LOG_INFO_TAG("Core", "Starting Friday Night Funkin'...");
 
-    m_Renderer2D = std::make_unique<CRenderer2D>(GetEngineContext().GetRenderer());
-
     return true;
 }
 
@@ -59,26 +57,20 @@ ETickResult CFridayNightFunkinGame::Tick(float DeltaTime)
     return ETickResult::Continue;
 }
 
-void CFridayNightFunkinGame::Render()
+void CFridayNightFunkinGame::OnRenderScene(CSceneRenderer& SceneRenderer)
 {
-    m_Renderer2D->BeginFrame();
+    SceneRenderer.BeginScene(m_StageCamera);
 
-    m_Renderer2D->BeginScene(m_StageCamera);
+    SceneRenderer.GetRenderer2D().DrawQuad(0, { 300.0f, 150.0f }, { 500.0f, 300.0f }, { 0.2f, 0.3f, 0.9f, 1.0f }); // Blue
+    SceneRenderer.GetRenderer2D().DrawRotatedQuad(1, { 450.0f, 150.0f }, { 300.0f, 300.0f }, 45.0f, { 0.2f, 0.8f, 0.3f, 0.75f }); // Translucent Green
+    SceneRenderer.GetRenderer2D().DrawQuad(2, { 490.0f, 210.0f }, { 300.0f, 300.0f }, { 0.9f, 0.2f, 0.2f, 1.0f }); // Red
 
-    m_Renderer2D->DrawQuad(0, { 300.0f, 150.0f }, { 500.0f, 300.0f }, { 0.2f, 0.3f, 0.9f, 1.0f }); // Blue
-    m_Renderer2D->DrawRotatedQuad(1, { 450.0f, 150.0f }, { 300.0f, 300.0f }, 45.0f, { 0.2f, 0.8f, 0.3f, 0.75f }); // Translucent Green
-    m_Renderer2D->DrawQuad(2, { 490.0f, 210.0f }, { 300.0f, 300.0f }, { 0.9f, 0.2f, 0.2f, 1.0f }); // Red
+    SceneRenderer.EndScene();
+}
 
-    m_Renderer2D->EndScene();
-
-    // The HUD's camera never moves, so this stays put no matter what the stage camera does.
-    m_Renderer2D->BeginScene(m_HUDCamera);
-
-    m_Renderer2D->DrawQuad(0, { 340.0f, 650.0f }, { 600.0f, 20.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
-
-    m_Renderer2D->EndScene();
-
-    m_Renderer2D->EndFrame();
+void CFridayNightFunkinGame::OnRenderUI(CUIRenderer& UIRenderer)
+{
+    UIRenderer.GetRenderer2D().DrawQuad(0, { 340.0f, 650.0f }, { 600.0f, 20.0f }, { 1.0f, 1.0f, 1.0f, 1.0f });
 }
 
 IMPLEMENT_AMETHYST_GAME(CFridayNightFunkinGame)

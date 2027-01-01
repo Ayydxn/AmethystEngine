@@ -25,9 +25,10 @@ static_assert(offsetof(FQuadVertex, TextureData) == 36);
 struct FGlobalUniforms
 {
     glm::mat4 ViewProjectionMatrix;
+    uint32 bShouldConvertToLinear = 0;
 };
 
-static_assert(sizeof(FGlobalUniforms) == 64, "FGlobalUniforms must match GlobalUniforms in Renderer2DQuad.slang!");
+static_assert(sizeof(FGlobalUniforms) == 68, "FGlobalUniforms must match GlobalUniforms in Renderer2DQuad.slang!");
 
 // The buffer vertex layout of FQuadVertex. This is the one place it's defined, both the pipeline and the vertex buffers get it from here.
 inline FVertexBufferLayout GetQuadVertexBufferLayout()

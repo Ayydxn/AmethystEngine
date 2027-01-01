@@ -29,6 +29,9 @@ private:
     static constexpr uint32 FramesToPresentBeforeShowingWindow = 2;
 
     std::unique_ptr<CAmethystGame> m_AmethystGame;
+    std::unique_ptr<CRenderer2D> m_Renderer2D;
+    std::unique_ptr<CSceneRenderer> m_SceneRenderer;
+    std::unique_ptr<CUIRenderer> m_UIRenderer;
 
     CEngineContext m_EngineContext;
     CApplication m_Application;

@@ -8,27 +8,33 @@ void CRenderer::Initialize()
     m_ShaderCompiler.Initialize(m_RHIBackend);
 
     LoadShader(CPaths::GetShadersDirectory() / "Renderer2DQuad");
-    LoadShader(CPaths::GetShadersDirectory() / "Composite");
+    LoadShader(CPaths::GetShadersDirectory() / "SceneComposite");
 
-    m_GraphicsPipelineManager.GetOrCreate("Renderer2DQuad", {
-        .Shader = m_ShaderLibrary.GetShader("Renderer2DQuad"),
-        .VertexBufferLayout = GetQuadVertexBufferLayout(),
-        .RasterizerState = {
-            .CullMode = ECullMode::None // Mirrored quads (negative scale) wind the other way, so nothing gets culled.
-        },
-        .DepthStencilState = {
-            .bEnableDepthTesting = false,
-            .bEnableDepthWriting = false
-        },
-        .BlendState = {
-            .bEnableBlending = true
-        },
-        .ColorFormat = EPixelFormat::RGBA16Float,
-        .DebugName = "Renderer2D - Quads"
-    });
+    FGraphicsPipelineDescription QuadGraphicsPipelineDescription = {};
+    QuadGraphicsPipelineDescription.Shader = m_ShaderLibrary.GetShader("Renderer2DQuad");
+    QuadGraphicsPipelineDescription.VertexBufferLayout = GetQuadVertexBufferLayout();
+    QuadGraphicsPipelineDescription.RasterizerState = {
+        .CullMode = ECullMode::None // Mirrored quads (negative scale) wind the other way, so nothing gets culled.
+    };
+    QuadGraphicsPipelineDescription.DepthStencilState = {
+        .bEnableDepthTesting = false,
+        .bEnableDepthWriting = false
+    };
+    QuadGraphicsPipelineDescription.BlendState = {
+        .bEnableBlending = true
+    };
+    QuadGraphicsPipelineDescription.ColorFormat = EPixelFormat::RGBA16Float;
+    QuadGraphicsPipelineDescription.DebugName = "Renderer2D - Quads";
 
-    m_GraphicsPipelineManager.GetOrCreate("Composite", {
-        .Shader = m_ShaderLibrary.GetShader("Composite"),
+    m_GraphicsPipelineManager.GetOrCreate("Renderer2DQuad", QuadGraphicsPipelineDescription);
+
+    QuadGraphicsPipelineDescription.ColorFormat = m_RHIContext.GetBackBufferFormat();
+    QuadGraphicsPipelineDescription.DebugName = "Renderer2D - Quads (UI)";
+
+    m_GraphicsPipelineManager.GetOrCreate("Renderer2DQuadUI", QuadGraphicsPipelineDescription);
+
+    m_GraphicsPipelineManager.GetOrCreate("SceneComposite", {
+        .Shader = m_ShaderLibrary.GetShader("SceneComposite"),
         .VertexBufferLayout = {},
         .RasterizerState = {
             .CullMode = ECullMode::None
@@ -39,57 +45,31 @@ void CRenderer::Initialize()
         },
         .BlendState = {},
         .ColorFormat = m_RHIContext.GetBackBufferFormat(),
-        .DebugName = "Composite"
+        .DebugName = "Scene Composite"
     });
 }
 
 void CRenderer::Shutdown()
 {
-    m_SceneColorTexture.reset();
-
-    m_GraphicsPipelineManager.Clear();
-
     m_ShaderCompiler.Shutdown();
 }
 
-ERHIFrameStatus CRenderer::BeginFrame()
+ERHIFrameStatus CRenderer::BeginFrame() const
 {
     const ERHIFrameStatus FrameStatus = m_DynamicRHI.BeginFrame();
-    if (FrameStatus != ERHIFrameStatus::Ready)
-        return FrameStatus;
-
-    constexpr glm::vec4 ClearColor = { 0.0509f, 0.0509f, 0.0509f, 1.0f };
-    const uint32 Width = m_DynamicRHI.GetBackBufferWidth();
-    const uint32 Height = m_DynamicRHI.GetBackBufferHeight();
-
-    // Created on the first frame, and again after a resize.
-    if (!m_SceneColorTexture || m_SceneColorTexture->GetWidth() != Width || m_SceneColorTexture->GetHeight() != Height)
+    if (FrameStatus == ERHIFrameStatus::Ready)
     {
-        FTextureDescription TextureDescription = {};
-        TextureDescription.Width = Width;
-        TextureDescription.Height = Height;
-        TextureDescription.ContentWidth = Width;
-        TextureDescription.ContentHeight = Height;
-        TextureDescription.Format = ETextureFormat::RGBA16Float;
-        TextureDescription.ClearColor = ClearColor;
-        TextureDescription.bIsRenderTarget = true;
-        TextureDescription.DebugName = "Scene Color";
-
-        m_SceneColorTexture = CreateTexture(m_RHIBackend, m_RHIContext, TextureDescription);
+        BeginRenderPass({
+            .ClearColor = { 0.0f, 0.0f, 0.0f, 1.0f }
+        });
+        EndRenderPass();
     }
-
-    BeginRenderPass({
-        .ColorTarget = m_SceneColorTexture.get(),
-        .ClearColor = ClearColor
-    });
 
     return FrameStatus;
 }
 
 bool CRenderer::EndFrame() const
 {
-    EndRenderPass();
-
     return m_DynamicRHI.EndFrame();
 }
 
@@ -123,6 +103,11 @@ void CRenderer::SetConstants(const void* Data, uint32 SizeInBytes) const
     m_DynamicRHI.SetConstants(Data, SizeInBytes);
 }
 
+void CRenderer::Draw(uint32 VertexCount) const
+{
+    m_DynamicRHI.Draw(VertexCount);
+}
+
 void CRenderer::DrawIndexed(uint32 IndexCount, uint32 InstanceCount, uint32 FirstIndex) const
 {
     m_DynamicRHI.DrawIndexed(IndexCount, InstanceCount, FirstIndex);
@@ -141,24 +126,6 @@ void CRenderer::LoadShader(const std::filesystem::path& Filepath)
 void CRenderer::LoadShader(const std::string& Name, const std::filesystem::path& Filepath)
 {
     m_ShaderLibrary.Load(MakeShaderLoadContext(), Name, Filepath);
-}
-
-void CRenderer::CompositeScene() const
-{
-    EndRenderPass();
-
-    // The EndRenderPass call to go with this is in EndFrame
-    BeginRenderPass({
-        .LoadOperation = ELoadOperation::Discard
-    });
-
-    const uint32 SceneTextureIndex = m_SceneColorTexture->GetDescriptorIndex();
-
-    BindGraphicsPipeline(*GetGraphicsPipeline("Composite"));
-    SetConstants(&SceneTextureIndex, sizeof(SceneTextureIndex));
-
-    // TODO: (Ayydxn) Maybe add a forwarding function for this to this class?
-    m_DynamicRHI.Draw(3);
 }
 
 FShaderLoadContext CRenderer::MakeShaderLoadContext()

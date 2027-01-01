@@ -19,7 +19,7 @@ public:
     void Initialize();
     void Shutdown();
 
-    ERHIFrameStatus BeginFrame();
+    ERHIFrameStatus BeginFrame() const;
     bool EndFrame() const;
 
     void BeginRenderPass(const FRenderPassDescription& Description) const;
@@ -29,6 +29,7 @@ public:
     void BindVertexBuffer(const IVertexBuffer& VertexBuffer) const;
     void BindIndexBuffer(const IIndexBuffer& IndexBuffer) const;
     void SetConstants(const void* Data, uint32 SizeInBytes) const;
+    void Draw(uint32 VertexCount = 0) const;
     void DrawIndexed(uint32 IndexCount, uint32 InstanceCount = 1, uint32 FirstIndex = 0) const;
 
     void AddShader(const std::shared_ptr<IShader>& Shader);
@@ -36,10 +37,9 @@ public:
     void LoadShader(const std::filesystem::path& Filepath);
     void LoadShader(const std::string& Name, const std::filesystem::path& Filepath);
 
-    void CompositeScene() const; // TODO: (Ayydxn) Get this out of here and move it to a dedicated scene renderer class.
-
     ERHIBackend GetRHIBackend() const { return m_RHIBackend; }
     IRHIContext& GetRHIContext() const { return m_RHIContext; }
+    IDynamicRHI& GetDynamicRHI() const { return m_DynamicRHI; }
 
     const std::shared_ptr<IGraphicsPipeline>& GetGraphicsPipeline(const std::string& Name) const { return m_GraphicsPipelineManager.GetGraphicsPipeline(Name); }
 
@@ -49,8 +49,6 @@ public:
 private:
     FShaderLoadContext MakeShaderLoadContext();
 private:
-    std::shared_ptr<ITexture> m_SceneColorTexture;
-
     ERHIBackend m_RHIBackend;
     IRHIContext& m_RHIContext;
     IDynamicRHI& m_DynamicRHI;

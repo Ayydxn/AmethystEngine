@@ -3,6 +3,7 @@ struct GlobalUniforms
     // World -> clip. Set from a glm::mat4, which stores its columns one after another, so it's declared column_major here.
     // Slang's default matrix layout is row-major, without the keyword this would be read transposed.
     column_major float4x4 ViewProjectionMatrix;
+    uint bShouldConvertToLinear;
 };
 
 struct VertexInput
@@ -59,5 +60,14 @@ float4 FragmentMain(VertexOutput Input) : SV_Target
     const float4 TextureColor = (Input.TextureData & NearestSamplingBit) != 0 ? QuadTexture.Sample(u_NearestSampler, Input.TextureCoords) :
         QuadTexture.Sample(u_LinearSampler, Input.TextureCoords);
 
-    return float4(SrgbToLinear(TextureColor.rgb), TextureColor.a) * float4(SrgbToLinear(Input.Color.rgb), Input.Color.a);
+    float4 Texel = TextureColor;
+    float4 Color = Input.Color;
+
+    if (u_GlobalUniforms.bShouldConvertToLinear != 0)
+    {
+        Texel.rgb = SrgbToLinear(Texel.rgb);
+        Color.rgb = SrgbToLinear(Color.rgb);
+    }
+
+    return Texel * Color;
 }
