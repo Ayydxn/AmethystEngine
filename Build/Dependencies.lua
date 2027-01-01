@@ -322,4 +322,10 @@ Register("json", {
     IncludePaths = { ThirdPartyFolder .. "json/Include" }
 })
 
+Register("tracy", {
+    IncludePaths = { ThirdPartyFolder .. "tracy/public" },
+
+    Links = { "tracy" }
+})
+
 ListDependencies()

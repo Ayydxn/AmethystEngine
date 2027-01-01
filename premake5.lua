@@ -75,6 +75,13 @@ workspace "Amethyst Engine"
             "AMETHYST_BUILD_DISTRIBUTION"
          }
 
+    filter "configurations:Debug or configurations:Development or configurations:Release"
+        defines
+        {
+            "TRACY_ENABLE",
+            "TRACY_ON_DEMAND"
+        }
+
     filter "system:windows"
         systemversion "latest"
 
@@ -130,4 +137,5 @@ group "Dependencies"
     include "Source/ThirdParty/ImGui"
     include "Source/ThirdParty/libogg"
     include "Source/ThirdParty/libvorbis"
+    include "Source/ThirdParty/tracy"
 group ""
