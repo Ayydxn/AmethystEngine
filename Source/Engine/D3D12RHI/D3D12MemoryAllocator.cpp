@@ -122,10 +122,15 @@ FAllocatedD3D12Texture CD3D12MemoryAllocator::AllocateTexture(const FD3D12Textur
     D3D12MA::ALLOCATION_DESC TextureAllocationDescription = {};
     TextureAllocationDescription.HeapType = D3D12_HEAP_TYPE_DEFAULT;
 
+    D3D12_CLEAR_VALUE ClearValue = {};
+    ClearValue.Format = TextureAllocationInfo.Format;
+
+    memcpy(ClearValue.Color, TextureAllocationInfo.ClearColor, sizeof(ClearValue.Color));
+
     FAllocatedD3D12Texture AllocatedTexture;
 
     if (!D3D12_CHECK(m_Allocator->CreateResource3(&TextureAllocationDescription, &TextureResourceDescription, D3D12_BARRIER_LAYOUT_SHADER_RESOURCE,
-        nullptr, 0, nullptr, &AllocatedTexture.Allocation, IID_NULL, nullptr)))
+        TextureAllocationInfo.bIsRenderTarget ? &ClearValue : nullptr, 0, nullptr, &AllocatedTexture.Allocation, IID_NULL, nullptr)))
     {
         return {};
     }

@@ -44,6 +44,7 @@ struct FD3D12TextureAllocationInfo
     uint32 Width = 0;
     uint32 Height = 0;
     DXGI_FORMAT Format = DXGI_FORMAT_UNKNOWN;
+    float ClearColor[4] = {};
     bool bIsRenderTarget = false;
 
     std::string_view DebugName;

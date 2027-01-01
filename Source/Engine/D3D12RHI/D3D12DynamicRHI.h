@@ -21,9 +21,12 @@ public:
     void BindVertexBuffer(const IVertexBuffer& VertexBuffer) override;
     void BindIndexBuffer(const IIndexBuffer& IndexBuffer) override;
     void SetConstants(const void* Data, uint32 SizeInBytes) override;
+    void Draw(uint32 VertexCount) override;
     void DrawIndexed(uint32 IndexCount, uint32 InstanceCount, uint32 FirstIndex) override;
 
     ICommandBuffer& GetCurrentCommandBuffer() override { return m_CommandBuffer; }
+    uint32 GetBackBufferWidth() const override { return m_SwapChain.GetWidth(); }
+    uint32 GetBackBufferHeight() const override { return m_SwapChain.GetHeight(); }
     uint32 GetCurrentFrameIndex() const override { return m_FrameIndex; }
     uint32 GetFramesInFlight() const override { return m_D3D12Context.GetConfig().FramesInFlight; }
 private:

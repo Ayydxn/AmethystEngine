@@ -8,6 +8,7 @@
 #include <span>
 #include <string_view>
 #include <vector>
+#include <glm/vec4.hpp>
 
 enum class ETextureFormat : uint8
 {
@@ -44,6 +45,9 @@ struct FTextureDescription
 
     ETextureFormat Format = ETextureFormat::RGBA8;
     ETextureFilter Filter = ETextureFilter::Linear;
+
+    // Only matters for render targets
+    glm::vec4 ClearColor = { 0.0f, 0.0f, 0.0f, 1.0f };
 
     bool bIsRenderTarget = false;
 

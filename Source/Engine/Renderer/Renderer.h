@@ -19,7 +19,7 @@ public:
     void Initialize();
     void Shutdown();
 
-    ERHIFrameStatus BeginFrame() const;
+    ERHIFrameStatus BeginFrame();
     bool EndFrame() const;
 
     void BeginRenderPass(const FRenderPassDescription& Description) const;
@@ -36,6 +36,8 @@ public:
     void LoadShader(const std::filesystem::path& Filepath);
     void LoadShader(const std::string& Name, const std::filesystem::path& Filepath);
 
+    void CompositeScene() const; // TODO: (Ayydxn) Get this out of here and move it to a dedicated scene renderer class.
+
     ERHIBackend GetRHIBackend() const { return m_RHIBackend; }
     IRHIContext& GetRHIContext() const { return m_RHIContext; }
 
@@ -47,6 +49,8 @@ public:
 private:
     FShaderLoadContext MakeShaderLoadContext();
 private:
+    std::shared_ptr<ITexture> m_SceneColorTexture;
+
     ERHIBackend m_RHIBackend;
     IRHIContext& m_RHIContext;
     IDynamicRHI& m_DynamicRHI;

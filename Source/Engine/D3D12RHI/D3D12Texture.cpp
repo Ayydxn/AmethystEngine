@@ -49,6 +49,8 @@ CD3D12Texture::CD3D12Texture(CD3D12Context& D3D12Context, const FTextureDescript
     D3D12TextureAllocationInfo.bIsRenderTarget = bIsRenderTarget;
     D3D12TextureAllocationInfo.DebugName = Description.DebugName;
 
+    memcpy(D3D12TextureAllocationInfo.ClearColor, &Description.ClearColor.x, sizeof(D3D12TextureAllocationInfo.ClearColor));
+
     m_AllocatedTexture = m_Context.GetMemoryAllocator().AllocateTexture(D3D12TextureAllocationInfo);
     if (!m_AllocatedTexture.Resource)
         return;

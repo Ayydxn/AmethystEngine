@@ -149,6 +149,13 @@ void CD3D12DynamicRHI::SetConstants(const void* Data, uint32 SizeInBytes)
         0);
 }
 
+void CD3D12DynamicRHI::Draw(uint32 VertexCount)
+{
+    const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
+
+    GraphicsCommandList->DrawInstanced(VertexCount, 1, 0, 0);
+}
+
 void CD3D12DynamicRHI::DrawIndexed(uint32 IndexCount, uint32 InstanceCount, uint32 FirstIndex)
 {
     const auto GraphicsCommandList = m_CommandBuffer.GetHandle();

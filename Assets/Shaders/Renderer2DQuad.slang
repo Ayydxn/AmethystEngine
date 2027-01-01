@@ -33,6 +33,11 @@ ConstantBuffer<GlobalUniforms> u_GlobalUniforms : register(b1);
 SamplerState u_LinearSampler : register(s0);
 SamplerState u_NearestSampler : register(s1);
 
+float3 SrgbToLinear(float3 Color)
+{
+    return select(Color <= 0.04045, Color / 12.92, pow((Color + 0.055) / 1.055, 2.4));
+}
+
 [shader("vertex")]
 VertexOutput VertexMain(VertexInput Input)
 {
@@ -54,5 +59,5 @@ float4 FragmentMain(VertexOutput Input) : SV_Target
     const float4 TextureColor = (Input.TextureData & NearestSamplingBit) != 0 ? QuadTexture.Sample(u_NearestSampler, Input.TextureCoords) :
         QuadTexture.Sample(u_LinearSampler, Input.TextureCoords);
 
-    return TextureColor * Input.Color;
+    return float4(SrgbToLinear(TextureColor.rgb), TextureColor.a) * float4(SrgbToLinear(Input.Color.rgb), Input.Color.a);
 }

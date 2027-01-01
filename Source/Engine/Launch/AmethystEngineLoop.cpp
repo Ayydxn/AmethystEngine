@@ -105,6 +105,8 @@ void CAmethystEngineLoop::Tick()
                 {
                     m_AmethystGame->Render();
 
+                    m_EngineContext.GetRenderer().CompositeScene();
+
                     /* -- Render ImGui -- */
 
                     m_EngineContext.GetImGuiRenderer().BeginFrame();

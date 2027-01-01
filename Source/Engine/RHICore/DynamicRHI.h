@@ -24,9 +24,12 @@ public:
     virtual void BindVertexBuffer(const IVertexBuffer& VertexBuffer) = 0;
     virtual void BindIndexBuffer(const IIndexBuffer& IndexBuffer) = 0;
     virtual void SetConstants(const void* Data, uint32 SizeInBytes) = 0;
+    virtual void Draw(uint32 VertexCount = 0) = 0;
     virtual void DrawIndexed(uint32 IndexCount, uint32 InstanceCount = 1, uint32 FirstIndex = 0) = 0;
 
     virtual ICommandBuffer& GetCurrentCommandBuffer() = 0;
+    virtual uint32 GetBackBufferWidth() const = 0;
+    virtual uint32 GetBackBufferHeight() const = 0;
     virtual uint32 GetCurrentFrameIndex() const = 0;
     virtual uint32 GetFramesInFlight() const = 0;
 protected:

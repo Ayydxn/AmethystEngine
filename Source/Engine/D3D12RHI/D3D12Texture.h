@@ -27,5 +27,4 @@ private:
 
     uint32 m_DescriptorIndex = 0;
     bool bIsValid = false;
-    bool bIsRenderTarget = false;
 };
