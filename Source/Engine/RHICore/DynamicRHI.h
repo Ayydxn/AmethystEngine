@@ -3,6 +3,7 @@
 #include "CommandBuffer.h"
 #include "GraphicsPipeline.h"
 #include "IndexBuffer.h"
+#include "RenderPass.h"
 #include "RHIContext.h"
 
 class IDynamicRHI
@@ -15,6 +16,9 @@ public:
 
     virtual ERHIFrameStatus BeginFrame() = 0;
     virtual bool EndFrame() = 0;
+
+    virtual void BeginRenderPass(const FRenderPassDescription& Description) = 0;
+    virtual void EndRenderPass() = 0;
 
     virtual void BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline) = 0;
     virtual void BindVertexBuffer(const IVertexBuffer& VertexBuffer) = 0;

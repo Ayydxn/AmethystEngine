@@ -22,6 +22,9 @@ public:
     ERHIFrameStatus BeginFrame() const;
     bool EndFrame() const;
 
+    void BeginRenderPass(const FRenderPassDescription& Description) const;
+    void EndRenderPass() const;
+
     void BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline) const;
     void BindVertexBuffer(const IVertexBuffer& VertexBuffer) const;
     void BindIndexBuffer(const IIndexBuffer& IndexBuffer) const;

@@ -1,8 +1,8 @@
 ﻿#include "AmethystPCH.h"
 #include "D3D12DynamicRHI.h"
-#include "D3D12ResourceUtils.h"
 #include "D3D12GraphicsPipeline.h"
 #include "D3D12IndexBuffer.h"
+#include "D3D12ResourceUtils.h"
 #include "D3D12VertexBuffer.h"
 
 CD3D12DynamicRHI::CD3D12DynamicRHI(CD3D12Context& D3D12Context)
@@ -30,11 +30,38 @@ ERHIFrameStatus CD3D12DynamicRHI::BeginFrame()
     CommandList->SetDescriptorHeaps(2, DescriptorHeaps);
     CommandList->SetGraphicsRootSignature(m_D3D12Context.GetRootSignature());
 
+    return ERHIFrameStatus::Ready;
+}
+
+bool CD3D12DynamicRHI::EndFrame()
+{
+    CD3D12ResourceUtils::TransitionTextureLayout(m_CommandContext.GetCommandList(), m_SwapChain.GetCurrentBackBuffer(), D3D12_BARRIER_SYNC_RENDER_TARGET,
+        D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_RENDER_TARGET, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_RENDER_TARGET,
+        D3D12_BARRIER_LAYOUT_PRESENT);
+
+    if (!m_CommandContext.Submit())
+        return false;
+
+    const bool bSwapChainPresentationResult = m_SwapChain.Present();
+
+    m_FrameIndex = (m_FrameIndex + 1) % m_D3D12Context.GetConfig().FramesInFlight;
+
+    return bSwapChainPresentationResult;
+}
+
+void CD3D12DynamicRHI::BeginRenderPass(const FRenderPassDescription& Description)
+{
+    verifyEnginef(!bIsInRenderPass, "{} called while there is already an active render pass!", __FUNCTION__)
+
+    bIsInRenderPass = true;
+
+    ID3D12GraphicsCommandList7* CommandList = m_CommandContext.GetCommandList();
+
     const D3D12_CPU_DESCRIPTOR_HANDLE RenderTargetView = m_SwapChain.GetCurrentRenderTargetView();
     CommandList->OMSetRenderTargets(1, &RenderTargetView, false, nullptr);
 
-    constexpr float ClearColor[4] = { 0.25f, 0.25f, 0.25f, 1.0f };
-    CommandList->ClearRenderTargetView(m_SwapChain.GetCurrentRenderTargetView(), ClearColor, 0, nullptr);
+    if (Description.LoadOperation == ELoadOperation::Clear)
+        CommandList->ClearRenderTargetView(RenderTargetView, &Description.ClearColor.x, 0, nullptr);
 
     const D3D12_VIEWPORT Viewport = {
         .TopLeftX = 0.0f,
@@ -54,24 +81,13 @@ ERHIFrameStatus CD3D12DynamicRHI::BeginFrame()
 
     CommandList->RSSetViewports(1, &Viewport);
     CommandList->RSSetScissorRects(1, &ScissorRect);
-
-    return ERHIFrameStatus::Ready;
 }
 
-bool CD3D12DynamicRHI::EndFrame()
+void CD3D12DynamicRHI::EndRenderPass()
 {
-    CD3D12ResourceUtils::TransitionTextureLayout(m_CommandContext.GetCommandList(), m_SwapChain.GetCurrentBackBuffer(), D3D12_BARRIER_SYNC_RENDER_TARGET,
-    D3D12_BARRIER_SYNC_NONE, D3D12_BARRIER_ACCESS_RENDER_TARGET, D3D12_BARRIER_ACCESS_NO_ACCESS, D3D12_BARRIER_LAYOUT_RENDER_TARGET,
-    D3D12_BARRIER_LAYOUT_PRESENT);
+    verifyEnginef(bIsInRenderPass, "{} called while there is no active render pass!", __FUNCTION__)
 
-    if (!m_CommandContext.Submit())
-        return false;
-
-    const bool bSwapChainPresentationResult = m_SwapChain.Present();
-
-    m_FrameIndex = (m_FrameIndex + 1) % m_D3D12Context.GetConfig().FramesInFlight;
-
-    return bSwapChainPresentationResult;
+    bIsInRenderPass = false;
 }
 
 void CD3D12DynamicRHI::BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline)

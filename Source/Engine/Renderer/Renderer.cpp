@@ -36,12 +36,28 @@ void CRenderer::Shutdown()
 
 ERHIFrameStatus CRenderer::BeginFrame() const
 {
-    return m_DynamicRHI.BeginFrame();
+    const ERHIFrameStatus FrameStatus = m_DynamicRHI.BeginFrame();
+    if (FrameStatus == ERHIFrameStatus::Ready)
+        BeginRenderPass({});
+
+    return FrameStatus;
 }
 
 bool CRenderer::EndFrame() const
 {
+    EndRenderPass();
+
     return m_DynamicRHI.EndFrame();
+}
+
+void CRenderer::BeginRenderPass(const FRenderPassDescription& Description) const
+{
+    m_DynamicRHI.BeginRenderPass(Description);
+}
+
+void CRenderer::EndRenderPass() const
+{
+    m_DynamicRHI.EndRenderPass();
 }
 
 void CRenderer::BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline) const

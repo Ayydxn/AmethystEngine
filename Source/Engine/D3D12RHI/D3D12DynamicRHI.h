@@ -14,6 +14,9 @@ public:
     ERHIFrameStatus BeginFrame() override;
     bool EndFrame() override;
 
+    void BeginRenderPass(const FRenderPassDescription& Description) override;
+    void EndRenderPass() override;
+
     void BindGraphicsPipeline(const IGraphicsPipeline& GraphicsPipeline) override;
     void BindVertexBuffer(const IVertexBuffer& VertexBuffer) override;
     void BindIndexBuffer(const IIndexBuffer& IndexBuffer) override;
@@ -30,4 +33,6 @@ private:
     CD3D12CommandBuffer m_CommandBuffer;
 
     uint32 m_FrameIndex = 0;
+
+    bool bIsInRenderPass = false;
 };
