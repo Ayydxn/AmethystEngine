@@ -153,3 +153,11 @@ void CD3D12MemoryAllocator::DestroyTexture(FAllocatedD3D12Texture& AllocatedText
 
     AllocatedTexture = {};
 }
+
+D3D12MA::Statistics CD3D12MemoryAllocator::GetLocalStatistics() const
+{
+    D3D12MA::Budget LocalMemoryBudget = {};
+    m_Allocator->GetBudget(&LocalMemoryBudget, nullptr);
+
+    return LocalMemoryBudget.Stats;
+}

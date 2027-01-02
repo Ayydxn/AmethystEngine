@@ -29,6 +29,7 @@ public:
     uint32 GetBackBufferHeight() const override { return m_SwapChain.GetHeight(); }
     uint32 GetCurrentFrameIndex() const override { return m_FrameIndex; }
     uint32 GetFramesInFlight() const override { return m_D3D12Context.GetConfig().FramesInFlight; }
+    uint32 GetDrawCallCount() const override { return m_DrawCallCount; }
 private:
     class CD3D12Texture* m_CurrentColorTarget = nullptr;
 
@@ -38,6 +39,7 @@ private:
     CD3D12CommandBuffer m_CommandBuffer;
 
     uint32 m_FrameIndex = 0;
+    uint32 m_DrawCallCount = 0;
 
     bool bIsInRenderPass = false;
 };

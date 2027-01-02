@@ -77,8 +77,6 @@ void CFramePacer::OnTickExecuted()
 
 void CFramePacer::OnRenderExecuted()
 {
-    m_LastRenderTimeNanoseconds = GetNowNanoseconds();
-
     if (bIsRenderUncapped)
     {
         m_LastRenderTimeNanoseconds = GetNowNanoseconds();

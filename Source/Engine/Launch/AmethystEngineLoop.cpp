@@ -3,6 +3,7 @@
 #include "Events/WindowEvents.h"
 #include "Logging/Logging.h"
 #include "Misc/Paths.h"
+#include "Performance/FrameProfiler.h"
 #include "Platform/PlatformMisc.h"
 #include "RHICore/RHIUtils.h"
 #include "Utils/FileUtils.h"
@@ -71,6 +72,9 @@ bool CAmethystEngineLoop::Initialize(CreateGameInstanceFunction CreateGameInstan
 
     m_FramePacer.Initialize(1.0f / TickRate, ResolveDefaultRenderIntervalSeconds());
 
+    // Uploads might be made during start, and we don't want them to be counted as part of the first frame.
+    CFrameProfiler::DiscardFrame();
+
     return true;
 }
 
@@ -85,10 +89,16 @@ void CAmethystEngineLoop::Tick()
     // However, the input state only "advances" (Pressed -> Held, Released -> Unknown, deltas reset) once per tick, after the game has had a chance to see it.
     m_Application.PumpMessages();
 
-    m_EngineContext.GetAudioEngine().Tick();
+    {
+        AMETHYST_PROFILE_TIMED_SCOPE(AudioTick)
+
+        m_EngineContext.GetAudioEngine().Tick();
+    }
 
     if (m_FramePacer.IsTickDue())
     {
+        AMETHYST_PROFILE_TIMED_SCOPE(GameTick)
+
         m_EngineContext.GetInputSystem().BeginFrame();
 
         if (m_AmethystGame->Tick(FixedDeltaTime) == ETickResult::Exit)
@@ -107,39 +117,43 @@ void CAmethystEngineLoop::Tick()
             {
                 case ERHIFrameStatus::Ready:
                 {
-                    m_Renderer2D->BeginFrame();
+                    {
+                        AMETHYST_PROFILE_TIMED_SCOPE(RenderCommandRecording)
 
-                    /* -- Render Scene -- */
+                        m_Renderer2D->BeginFrame();
 
-                    m_AmethystGame->OnRenderScene(*m_SceneRenderer);
+                        /* -- Render Scene -- */
 
-                    /*--------------------*/
+                        m_AmethystGame->OnRenderScene(*m_SceneRenderer);
 
-                    m_EngineContext.GetRenderer().BeginRenderPass({
-                        .LoadOperation = ELoadOperation::Load
-                    });
+                        /*--------------------*/
 
-                    /* -- Render UI -- */
+                        m_EngineContext.GetRenderer().BeginRenderPass({
+                            .LoadOperation = ELoadOperation::Load
+                        });
 
-                    m_UIRenderer->Begin();
+                        /* -- Render UI -- */
 
-                    m_AmethystGame->OnRenderUI(*m_UIRenderer);
+                        m_UIRenderer->Begin();
 
-                    m_UIRenderer->End();
+                        m_AmethystGame->OnRenderUI(*m_UIRenderer);
 
-                    /*-----------------*/
+                        m_UIRenderer->End();
 
-                    /* -- Render ImGui -- */
+                        /*-----------------*/
 
-                    m_EngineContext.GetImGuiRenderer().BeginFrame();
+                        /* -- Render ImGui -- */
 
-                    m_EngineContext.GetImGuiRenderer().EndFrame(m_EngineContext.GetRenderer().GetCurrentCommandBuffer());
+                        m_EngineContext.GetImGuiRenderer().BeginFrame();
 
-                    /*--------------------*/
+                        m_EngineContext.GetImGuiRenderer().EndFrame(m_EngineContext.GetRenderer().GetCurrentCommandBuffer());
 
-                    m_EngineContext.GetRenderer().EndRenderPass();
+                        /*--------------------*/
 
-                    m_Renderer2D->EndFrame();
+                        m_EngineContext.GetRenderer().EndRenderPass();
+
+                        m_Renderer2D->EndFrame();
+                    }
 
                     if (!m_EngineContext.GetRenderer().EndFrame())
                     {
@@ -147,15 +161,25 @@ void CAmethystEngineLoop::Tick()
 
                         bIsShutdownRequested = true;
                     }
-                    else if (!m_Application.GetWindow().IsShown() && ++m_PresentedFrameCount >= FramesToPresentBeforeShowingWindow)
+                    else
                     {
-                        m_Application.GetWindow().Show();
+                        CFrameProfiler::EndFrame();
+
+                        AMETHYST_PROFILE_MARK_FRAME;
+
+                        if (!m_Application.GetWindow().IsShown() && ++m_PresentedFrameCount >= FramesToPresentBeforeShowingWindow)
+                            m_Application.GetWindow().Show();
                     }
 
                     break;
                 }
 
-                case ERHIFrameStatus::NotReady: break;
+                case ERHIFrameStatus::NotReady:
+                {
+                    CFrameProfiler::DiscardFrame();
+
+                    break;
+                }
 
                 case ERHIFrameStatus::Error:
                 {
@@ -167,6 +191,9 @@ void CAmethystEngineLoop::Tick()
                     break;
                 }
             }
+        }
+        {
+            CFrameProfiler::DiscardFrame();
         }
 
         m_FramePacer.OnRenderExecuted();

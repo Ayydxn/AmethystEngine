@@ -36,7 +36,7 @@ private:
     std::unique_ptr<IDynamicRHI> m_DynamicRHI;
     std::unique_ptr<CRenderer> m_Renderer;
 
-    IImGuiRenderer* m_ImGuiRenderer;
+    IImGuiRenderer* m_ImGuiRenderer = nullptr;
 
     CEventBroadcaster m_EventBroadcaster;
     CAudioEngine m_AudioEngine;

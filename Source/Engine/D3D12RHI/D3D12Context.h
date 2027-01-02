@@ -1,12 +1,12 @@
 ﻿#pragma once
 
 #include "D3D12CommandContext.h"
+#include "D3D12DescriptorAllocator.h"
 #include "D3D12Device.h"
 #include "D3D12MemoryAllocator.h"
 #include "D3D12RootSignature.h"
 #include "D3D12SwapChain.h"
 #include "RHICore/RHIContext.h"
-#include "D3D12DescriptorAllocator.h"
 
 #include <dxgi1_6.h>
 #include <wrl/client.h>
@@ -22,6 +22,7 @@ public:
 
     void OnWindowResized(uint32 NewWidth, uint32 NewHeight) override;
 
+    FVideoMemoryStatistics GetVideoMemoryStatistics() const override;
     EPixelFormat GetBackBufferFormat() const override;
 
     const FRHIConfig& GetConfig() const { return m_RHIConfig; }

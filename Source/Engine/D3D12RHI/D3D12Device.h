@@ -6,6 +6,11 @@
 #include <dxgi1_6.h>
 #include <wrl/client.h>
 
+namespace tracy
+{
+    class D3D12QueueCtx;
+}
+
 struct FD3D12DeviceInfo
 {
     std::string AdapterName;
@@ -43,12 +48,14 @@ public:
 
     IDXGIAdapter4* GetAdapter() const { return m_Adapter.Get(); }
     ID3D12Device10* GetHandle() const { return m_Device.Get(); }
+    tracy::D3D12QueueCtx* GetTracyContext() const { return m_TracyContext; }
     CD3D12Queue& GetGraphicsQueue() { return m_GraphicsQueue; }
     const FD3D12DeviceInfo& GetDeviceInfo() const { return m_DeviceInfo; }
 private:
     bool SelectAdapter(IDXGIFactory6* DXGIFactory);
     void LogDeviceInfo() const;
     void ConfigureInfoQueue();
+    void InitializeTracyContext();
 private:
     Microsoft::WRL::ComPtr<IDXGIAdapter4> m_Adapter;
     Microsoft::WRL::ComPtr<ID3D12Device10> m_Device;
@@ -57,6 +64,9 @@ private:
 
     // Only populated when the debug layer is active and the system supports ID3D12InfoQueue1.
     Microsoft::WRL::ComPtr<ID3D12InfoQueue1> m_InfoQueue1;
+
+    // Always null in Distribution builds. If using this outside of the Tracy D3D12 macros, you will have to null-check it. 
+    tracy::D3D12QueueCtx* m_TracyContext = nullptr;
 
     CD3D12Queue m_GraphicsQueue;
     FD3D12DeviceInfo m_DeviceInfo;

@@ -1,16 +1,19 @@
-﻿#include "AmethystPCH.h"
+#include "AmethystPCH.h"
 #include "D3D12DynamicRHI.h"
 #include "D3D12GraphicsPipeline.h"
 #include "D3D12IndexBuffer.h"
 #include "D3D12ResourceUtils.h"
 #include "D3D12Texture.h"
 #include "D3D12VertexBuffer.h"
+#include "D3D12TracyAdapter.h"
 
 CD3D12DynamicRHI::CD3D12DynamicRHI(CD3D12Context& D3D12Context)
     : m_D3D12Context(D3D12Context), m_SwapChain(D3D12Context.GetSwapChain()), m_CommandContext(D3D12Context.GetCommandContext()), m_CommandBuffer(m_CommandContext) {}
 
 ERHIFrameStatus CD3D12DynamicRHI::BeginFrame()
 {
+    m_DrawCallCount = 0;
+
     // Resizes and minimize/restore are applied here, before anything is recorded.
     if (!m_SwapChain.ApplyPendingResize())
         return ERHIFrameStatus::Error;
@@ -44,6 +47,9 @@ bool CD3D12DynamicRHI::EndFrame()
         return false;
 
     const bool bSwapChainPresentationResult = m_SwapChain.Present();
+
+    AMETHYST_PROFILE_D3D12_NEW_FRAME(m_D3D12Context.GetDevice().GetTracyContext());
+    AMETHYST_PROFILE_D3D12_COLLECT(m_D3D12Context.GetDevice().GetTracyContext());
 
     m_FrameIndex = (m_FrameIndex + 1) % m_D3D12Context.GetConfig().FramesInFlight;
 
@@ -154,6 +160,8 @@ void CD3D12DynamicRHI::Draw(uint32 VertexCount)
     const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
 
     GraphicsCommandList->DrawInstanced(VertexCount, 1, 0, 0);
+
+    m_DrawCallCount++;
 }
 
 void CD3D12DynamicRHI::DrawIndexed(uint32 IndexCount, uint32 InstanceCount, uint32 FirstIndex)
@@ -161,4 +169,6 @@ void CD3D12DynamicRHI::DrawIndexed(uint32 IndexCount, uint32 InstanceCount, uint
     const auto GraphicsCommandList = m_CommandBuffer.GetHandle();
 
     GraphicsCommandList->DrawIndexedInstanced(IndexCount, InstanceCount, FirstIndex, 0, 0);
+
+    m_DrawCallCount++;
 }

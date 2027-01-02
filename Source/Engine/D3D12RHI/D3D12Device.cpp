@@ -1,6 +1,8 @@
-﻿#include "AmethystPCH.h"
+#include "AmethystPCH.h"
 #include "D3D12Device.h"
+#include "D3D12TracyAdapter.h"
 #include "D3D12Utils.h"
+#include "Performance/FrameProfiler.h"
 
 namespace
 {
@@ -230,7 +232,7 @@ namespace
                 case D3D12_MESSAGE_CATEGORY_EXECUTION:             Tag = "D3D12 Validation - Execution"; break;
                 case D3D12_MESSAGE_CATEGORY_SHADER:                Tag = "D3D12 Validation - Shader"; break;
 
-                // Realistically, we have never using this or any of the DirectX APIs related to it, but might as well have it for completion's sake.
+                // Realistically, we are never using this or any of the DirectX APIs related to it, but might as well have it for completion's sake.
                 case D3D12_MESSAGE_CATEGORY_STATE_OBJECT_DATABASE: Tag = "D3D12 Validation - State Object Database"; break;
             }
 
@@ -272,6 +274,8 @@ bool CD3D12Device::Initialize(IDXGIFactory6* DXGIFactory, bool bEnableValidation
     if (!D3D12_CHECK(m_Device->CreateCommandList1(0, D3D12_COMMAND_LIST_TYPE_DIRECT, D3D12_COMMAND_LIST_FLAG_NONE, IID_PPV_ARGS(&m_ImmediateCommandList))))
         return false;
 
+    InitializeTracyContext();
+
     m_ImmediateCommandAllocator->SetName(L"Immediate Command Allocator");
     m_ImmediateCommandList->SetName(L"Immediate Command List");
 
@@ -280,6 +284,11 @@ bool CD3D12Device::Initialize(IDXGIFactory6* DXGIFactory, bool bEnableValidation
 
 void CD3D12Device::Destroy()
 {
+    #ifdef TRACY_ENABLE
+        if (m_TracyContext)
+            TracyD3D12Destroy(m_TracyContext);
+    #endif
+
     m_GraphicsQueue.Destroy();
 
     m_ImmediateCommandList.Reset();
@@ -306,6 +315,8 @@ void CD3D12Device::Destroy()
 
 bool CD3D12Device::ImmediateSubmit(const std::function<void(ID3D12GraphicsCommandList7*)>& CommandRecordingFunction)
 {
+    AMETHYST_PROFILE_TIMED_SCOPE(ImmediateSubmit)
+
     // The previous call waited for the GPU to finish, so the allocator and the list are free to reuse.
     if (!D3D12_CHECK(m_ImmediateCommandAllocator->Reset()))
         return false;
@@ -431,4 +442,13 @@ void CD3D12Device::ConfigureInfoQueue()
             InfoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, TRUE);
         }
     #endif
+}
+
+void CD3D12Device::InitializeTracyContext()
+{
+    const char* ContextName = "Tracy D3D12 Context";
+
+    m_TracyContext = TracyD3D12Context(m_Device.Get(), m_GraphicsQueue.GetHandle());
+
+    TracyD3D12ContextName(m_TracyContext, ContextName, static_cast<uint16>(std::strlen(ContextName)));
 }

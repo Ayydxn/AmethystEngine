@@ -137,6 +137,25 @@ void CD3D12Context::OnWindowResized(uint32 NewWidth, uint32 NewHeight)
         m_SwapChain->Resize(NewWidth, NewHeight);
 }
 
+FVideoMemoryStatistics CD3D12Context::GetVideoMemoryStatistics() const
+{
+    FVideoMemoryStatistics VideoMemoryStatistics {};
+
+    DXGI_QUERY_VIDEO_MEMORY_INFO VideoMemoryInfo = {};
+    if (SUCCEEDED(m_Device->GetAdapter()->QueryVideoMemoryInfo(0, DXGI_MEMORY_SEGMENT_GROUP_LOCAL, &VideoMemoryInfo)))
+    {
+        VideoMemoryStatistics.UsageBytes = VideoMemoryInfo.CurrentUsage;
+        VideoMemoryStatistics.BudgetBytes = VideoMemoryInfo.Budget;
+    }
+
+    const D3D12MA::Statistics AllocatorStatistics = m_MemoryAllocator->GetLocalStatistics();
+    VideoMemoryStatistics.AllocatedBytes = AllocatorStatistics.AllocationBytes;
+    VideoMemoryStatistics.ReservedBytes = AllocatorStatistics.BlockBytes;
+    VideoMemoryStatistics.AllocationCount = AllocatorStatistics.AllocationCount;
+
+    return VideoMemoryStatistics;
+}
+
 EPixelFormat CD3D12Context::GetBackBufferFormat() const
 {
     return CD3D12Conversions::ConvertDXGIFormat(m_SwapChain->GetFormat());

@@ -1,6 +1,7 @@
 ﻿#include "AmethystPCH.h"
 #include "D3D12CommandContext.h"
 #include "D3D12Utils.h"
+#include "Performance/FrameProfiler.h"
 
 bool CD3D12CommandContext::Initialize(ID3D12Device10* Device, CD3D12Queue& Queue, uint32 FramesInFlight)
 {
@@ -46,9 +47,13 @@ bool CD3D12CommandContext::BeginFrame(uint32 FrameIndex)
 
     m_ActiveFrameIndex = FrameIndex;
 
-    // This allocator was last used FramesInFlight frames ago. It can only be reset once the GPU has finished executing everything recorded into it.
-    // If the CPU is running ahead of the GPU, this is the wait that holds it back.
-    m_Queue->WaitForFenceValue(m_FrameFenceValues[FrameIndex]);
+    {
+        AMETHYST_PROFILE_TIMED_SCOPE(FenceWait)
+
+        // This allocator was last used FramesInFlight frames ago. It can only be reset once the GPU has finished executing everything recorded into it.
+        // If the CPU is running ahead of the GPU, this is the wait that holds it back.
+        m_Queue->WaitForFenceValue(m_FrameFenceValues[FrameIndex]);
+    }
 
     ID3D12CommandAllocator* CommandAllocator = m_CommandAllocators[FrameIndex].Get();
     if (!D3D12_CHECK(CommandAllocator->Reset()))

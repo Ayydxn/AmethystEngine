@@ -32,6 +32,7 @@ public:
     virtual uint32 GetBackBufferHeight() const = 0;
     virtual uint32 GetCurrentFrameIndex() const = 0;
     virtual uint32 GetFramesInFlight() const = 0;
+    virtual uint32 GetDrawCallCount() const = 0;
 protected:
     IDynamicRHI() = default;
 };

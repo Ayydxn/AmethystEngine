@@ -61,6 +61,8 @@ public:
 
     FAllocatedD3D12Texture AllocateTexture(const FD3D12TextureAllocationInfo& TextureAllocationInfo) const;
     void DestroyTexture(FAllocatedD3D12Texture& AllocatedTexture) const;
+
+    D3D12MA::Statistics GetLocalStatistics() const;
 private:
     D3D12MA::Allocator* m_Allocator = nullptr;
 };
